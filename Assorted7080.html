@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=0.5, maximum-scale=5.0, user-scalable=yes">
+  <title>7080</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100vh;
+      background-color: #0a1a3c; /* 어두운 청색 */
+      color: #ffffff; /* 흰색 가사 */
+      font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    /* 기본 상태: 메인 페이지 표시, 노래 페이지 숨김 */
+    #main-page {
+      display: flex;
+      flex-direction: column;
+      width: 100%;
+      max-width: 720px;
+      min-height: 100vh;
+      min-height: 100dvh;
+      margin: 0 auto;
+      padding: 12px 14px 16px;
+    }
+
+    .song-page {
+      display: none;
+      flex-direction: column;
+      width: 100%;
+      max-width: 720px;
+      height: 100vh;
+      height: 100dvh;
+      margin: 0 auto;
+      padding: 12px 14px 14px;
+    }
+
+    /* CSS :target 전환 (JavaScript 없이도 동작) */
+    body:has(.song-page:target) #main-page {
+      display: none;
+    }
+
+    .song-page:target {
+      display: flex;
+    }
+
+    /* 구형 브라우저 및 JS 보조 전환 */
+    body.viewing-song #main-page {
+      display: none;
+    }
+
+    body.viewing-song .song-page {
+      display: none;
+    }
+
+    body.viewing-song .song-page.active {
+      display: flex;
+    }
+
+    /* 메인 페이지 */
+    .main-header {
+      display: grid;
+      grid-template-columns: 72px 1fr 72px;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 0 10px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.25);
+      margin-bottom: 8px;
+      flex-shrink: 0;
+      position: sticky;
+      top: 0;
+      background-color: #0a1a3c;
+      z-index: 10;
+    }
+
+    .main-header h1 {
+      text-align: center;
+      font-size: 21px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      color: #ffffff;
+    }
+
+    .home-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 34px;
+      padding: 0 10px;
+      background-color: #1d4ed8;
+      color: #ffffff;
+      border: 1px solid #60a5fa;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .home-btn:active,
+    .home-btn:hover {
+      background-color: #2563eb;
+    }
+
+    .song-list {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .song-btn {
+      flex: 1 0 auto;
+      width: 100%;
+      min-height: 38px;
+      padding: 7px 12px;
+      background-color: #163168;
+      color: #ffffff;
+      border: 1px solid #3b63b8;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .song-btn:active,
+    .song-btn:hover {
+      background-color: #244a96;
+    }
+
+    .song-btn-num {
+      color: #93c5fd;
+      margin-right: 6px;
+      font-weight: 700;
+    }
+
+    .song-btn-sub {
+      font-size: 12px;
+      color: #b8d0ff;
+      font-weight: 400;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 38%;
+    }
+
+    /* 개별 노래 페이지 헤더 */
+    .song-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.25);
+      flex-shrink: 0;
+    }
+
+    .song-title-wrap {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .song-title {
+      font-size: 19px;
+      font-weight: 700;
+      line-height: 1.25;
+      word-break: keep-all;
+    }
+
+    .song-meta {
+      margin-top: 3px;
+      font-size: 12.5px;
+      color: #b8d0ff;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .note-badge {
+      display: inline-block;
+      padding: 1px 6px;
+      background-color: rgba(255, 255, 255, 0.16);
+      border-radius: 4px;
+      color: #fde047;
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    /* 확대/축소 버튼 */
+    .zoom-controls {
+      display: flex;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .zoom-btn {
+      height: 30px;
+      min-width: 30px;
+      padding: 0 7px;
+      background-color: #163168;
+      color: #ffffff;
+      border: 1px solid #3b63b8;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .zoom-btn:active,
+    .zoom-btn:hover {
+      background-color: #244a96;
+    }
+
+    /* 가사 영역 */
+    .lyrics-viewport {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      padding: 2px 2px 6px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .lyrics-content {
+      white-space: pre-wrap;
+      word-break: keep-all;
+      color: #ffffff;
+      line-height: 1.48;
+      font-size: 15px;
+      font-weight: 500;
+    }
+
+    /* 기타 코드 (빨간색) */
+    .c {
+      color: #ff3333;
+      font-weight: 800;
+    }
+
+    /* 하단 버튼 3개: 동일한 크기와 모양 */
+    .nav-bar {
+      display: flex;
+      gap: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.25);
+      flex-shrink: 0;
+    }
+
+    .nav-btn {
+      flex: 1;
+      width: 0;
+      height: 48px;
+      background-color: #1d4ed8;
+      color: #ffffff;
+      border: 1px solid #60a5fa;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 700;
+      text-decoration: none;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .nav-btn:active,
+    .nav-btn:hover {
+      background-color: #2563eb;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 메인 페이지 -->
+  <div id="main-page">
+    <div class="main-header">
+      <a href="index.html" class="home-btn">◀ 홈</a>
+      <h1>7080</h1>
+      <span></span>
+    </div>
+    <div class="song-list">
+      <a href="#song-1" class="song-btn"><span><span class="song-btn-num">1.</span>I wanna hold you hand</span><span class="song-btn-sub">Beatles(1965)</span></a>
+      <a href="#song-2" class="song-btn"><span><span class="song-btn-num">2.</span>Before the dawn</span><span class="song-btn-sub">Judas Priest(1978)</span></a>
+      <a href="#song-3" class="song-btn"><span><span class="song-btn-num">3.</span>사람이 꽃보다 아름다워</span><span class="song-btn-sub">안치환(1997)</span></a>
+      <a href="#song-4" class="song-btn"><span><span class="song-btn-num">4.</span>걱정말아요, 그대</span><span class="song-btn-sub">전인권(2004)</span></a>
+      <a href="#song-5" class="song-btn"><span><span class="song-btn-num">5.</span>돌아와요 부산항에</span><span class="song-btn-sub">조용필(1976)</span></a>
+      <a href="#song-6" class="song-btn"><span><span class="song-btn-num">6.</span>연가</span><span class="song-btn-sub">뉴질랜드 마오리족(1972)</span></a>
+      <a href="#song-7" class="song-btn"><span><span class="song-btn-num">7.</span>조개껍질 묶어</span><span class="song-btn-sub">윤형주(1972)</span></a>
+      <a href="#song-8" class="song-btn"><span><span class="song-btn-num">8.</span>사랑하는 마음</span><span class="song-btn-sub">김세환(1974)</span></a>
+      <a href="#song-9" class="song-btn"><span><span class="song-btn-num">9.</span>편지</span><span class="song-btn-sub">어니온즈(1973)</span></a>
+      <a href="#song-10" class="song-btn"><span><span class="song-btn-num">10.</span>너</span><span class="song-btn-sub">이종용(1975)</span></a>
+      <a href="#song-11" class="song-btn"><span><span class="song-btn-num">11.</span>화</span><span class="song-btn-sub">사월과 오월(1972)</span></a>
+      <a href="#song-12" class="song-btn"><span><span class="song-btn-num">12.</span>한잔의 추억</span><span class="song-btn-sub">이장희(1973)</span></a>
+      <a href="#song-13" class="song-btn"><span><span class="song-btn-num">13.</span>또만나요</span><span class="song-btn-sub">딕훼밀리(1974)</span></a>
+    </div>
+  </div>
+
+  <!-- 1. I wanna hold you hand -->
+  <div id="song-1" class="song-page">
+    <div class="song-header">
+      <div class="song-title-wrap">
+        <h2 class="song-title">1. I wanna hold you hand</h2>
+        <div class="song-meta"><span>Beatles(1965)</span><span class="note-badge">♩=133</span></div>
+      </div>
+      <div class="zoom-controls">
+        <button type="button" class="zoom-btn" data-zoom="-2">−</button>
+        <button type="button" class="zoom-btn" data-zoom="0">맞춤</button>
+        <button type="button" class="zoom-btn" data-zoom="2">+</button>
+      </div>
+    </div>
+    <div class="lyrics-viewport">
+      <div class="lyrics-content"><span class="c">C</span><span class="c">D</span> <span class="c">C</span><span class="c">D</span> <span class="c">C</span><span class="c">D</span>
+Oh, yeah,<span class="c">G</span>I'll tell you <span class="c">D</span>somethin’ <span class="c">Em</span>I think you'll under<span class="c">Bm</span>stand
+When <span class="c">G</span>I say that <span class="c">D</span>somethin' <span class="c">Em</span>I want to hold your hand<span class="c">Bm</span>
+<span class="c">C</span>I want to <span class="c">D</span>hold your <span class="c">G</span>hand<span class="c">Em</span> <span class="c">C</span>I want to <span class="c">D</span>hold your <span class="c">G</span>hand
+Oh, <span class="c">G</span>please, say to <span class="c">D</span>me <span class="c">Em</span>You'll let me be your <span class="c">Bm</span>man
+And <span class="c">G</span>please, say to <span class="c">D</span>me <span class="c">Em</span>You'll let me hold your hand<span class="c">Bm</span>
+<span class="c">C</span>You'll let me <span class="c">D</span>hold your <span class="c">G</span>hand<span class="c">Em</span>
+<span class="c">C</span>I want to <span class="c">D</span>hold your <span class="c">G</span>hand
+[1] <span class="c">Dm</span>And when I <span class="c">G</span>touch you I feel <span class="c">C</span>happy inside<span class="c">Am</span>
+<span class="c">Dm</span>It's such a <span class="c">G</span>feelin' that my <span class="c">C</span>love
+<span class="c">C</span>I can't <span class="c">D</span>hide <span class="c">C</span>I can't <span class="c">D</span>hide <span class="c">C</span>I can't <span class="c">D</span>hide <span class="c">D</span><span class="c">D</span>
+[2] Yeah, <span class="c">G</span>you got that <span class="c">D</span>somethin' <span class="c">Em</span>I think you'll under<span class="c">Bm</span>stand
+When <span class="c">G</span>I say that <span class="c">D</span>somethin' <span class="c">Em</span>I want to hold your hand<span class="c">Bm</span> <span class="c">C</span>I want to <span class="c">D</span>hold your <span class="c">G</span>hand<span class="c">Em</span>
+$<span class="c">C</span>I want to <span class="c">D</span>hold your <span class="c">G</span>hand
+[1] [2] $ <span class="c">C</span>I want to <span class="c">D</span>hold your <span class="c">B7</span>hand
+<span class="c">C</span>I want to <span class="c">D</span>hold your <span class="c">C</span>ha----nd<span class="c">G</span></div>
+    </div>
+    <div class="nav-bar">
+      <a href="#song-13" class="nav-btn prev-btn">◀ 이전</a>
+      <a href="#main-page" class="nav-btn main-btn">메인</a>
+      <a href="#song-2" class="nav-btn next-btn">다음 ▶</a>
+    </div>
+  </div>
+
+  <!-- 2. Before the dawn -->
+  <div id="song-2" class="song-page">
+    <div class="song-header">
+      <div class="song-title-wrap">
+        <h2 class="song-title">2. Before the dawn</h2>
+        <div class="song-meta"><span>Judas Priest(1978)</span></div>
+      </div>
+      <div class="zoom-controls">
+        <button type="button" class="zoom-btn" data-zoom="-2">−</button>
+        <button type="button" class="zoom-btn" data-zoom="0">맞춤</button>
+        <button type="button" class="zoom-btn" data-zoom="2">+</button>
+      </div>
+    </div>
+    <div class="lyrics-viewport">
+      <div class="lyrics-content"><span class="c">Em</span> <span class="c">Am</span> <span class="c">D</span> <span class="c">B</span>  <span class="c">Em</span> <span class="c">Am</span> <span class="c">B7</span> <span class="c">Em</span>
+<span class="c">Em</span> Before the <span class="c">Am</span> dawn, <span class="c">D</span> I hear you <span class="c">B7</span> whisper
+<span class="c">Em</span> In your <span class="c">Am</span> sleep, "Don't <span class="c">B7</span> let the morning <span class="c">Em</span> take him"
+<span class="c">Em</span> Outside the <span class="c">Am</span> birds <span class="c">D</span> begin to <span class="c">B7</span> call
+<span class="c">Em</span> As if to <span class="c">Am</span>summon <span class="c">B7</span>up my <span class="c">Em</span>leaving <span class="c">Em</span>
+
+<span class="c">C</span> It's been a life <span class="c">G</span> time <span class="c">E</span>since I found <span class="c">Am</span> someone
+<span class="c">C</span>Since I found <span class="c">G</span> someone who would stay <span class="c">D</span> <span class="c">D2</span>
+<span class="c">C</span> I've waited too <span class="c">G</span>long, and <span class="c">E</span>now you're lea<span class="c">Am7</span>ving
+<span class="c">Am7</span>Oh please, don't <span class="c">C</span>take it all away <span class="c">B7</span> <span class="c">B7</span>  <span class="c">Em</span><span class="c">Em</span>
+<span class="c">C</span><span class="c">G</span><span class="c">Am</span> <span class="c">C</span><span class="c">G</span><span class="c">Am</span>
+
+<span class="c">C</span> It's been a life<span class="c">G</span>time <span class="c">E</span>since I found <span class="c">Am</span> someone
+<span class="c">C</span> Since I found <span class="c">G</span> someone who would stay <span class="c">D</span> <span class="c">D2</span>
+<span class="c">C</span> I've waited too <span class="c">G</span>long, and <span class="c">E</span>now you're lea<span class="c">Am7</span>ving
+<span class="c">Am7</span>Oh please, don't <span class="c">C</span>take it all away <span class="c">B7</span> <span class="c">B7</span>
+
+<span class="c">Em</span> Before the <span class="c">Am</span> dawn, <span class="c">D</span> I hear you <span class="c">B7</span> whisper
+<span class="c">Em</span> In your <span class="c">Am</span> sleep, "Don't <span class="c">B7</span> let the morning <span class="c">Em</span> take him"</div>
+    </div>
+    <div class="nav-bar">
+      <a href="#song-1" class="nav-btn prev-btn">◀ 이전</a>
+      <a href="#main-page" class="nav-btn main-btn">메인</a>
+      <a href="#song-3" class="nav-btn next-btn">다음 ▶</a>
+    </div>
+  </div>
+
+  <!-- 3. 사람이 꽃보다 아름다워 -->
+  <div id="song-3" class="song-page">
+    <div class="song-header">
+      <div class="song-title-wrap">
+        <h2 class="song-title">3. 사람이 꽃보다 아름다워</h2>
+        <div class="song-meta"><span>안치환 (1997)</span></div>
+      </div>
+      <div class="zoom-controls">
+        <button type="button" class="zoom-btn" data-zoom="-2">−</button>
+        <button type="button" class="zoom-btn" data-zoom="0">맞춤</button>
+        <button type="button" class="zoom-btn" data-zoom="2">+</button>
+      </div>
+    </div>
+    <div class="lyrics-viewport">
+      <div class="lyrics-content"><span class="c">E</span><span class="c">E</span>허허<span class="c">E</span><span class="c">E</span>
+강물같은 노래를, 품고 <span class="c">A</span> 사는 사람은,
+알게<span class="c">E</span>되지, 음 알게되<span class="c">A</span>지,
+<span class="c">E</span> 내내 어두웠던 산들이, 저녁이 되<span class="c">A</span>면, 왜 <span class="c">E</span>강으로 스미어
+꿈을 꾸다 밤이, <span class="c">A</span> 깊을수록 말없이, 서로를 쓰다듬으며,
+<span class="c">E</span>부등켜안은채, 느긋하게 정들<span class="c">B7</span>어 가는지를 음~
+
+<span class="c">E</span>지독한 외로움에 쩔쩔<span class="c">A</span>매본 사람은 알게<span class="c">E</span>되지 음 알게되<span class="c">A</span>지
+<span class="c">E</span>그 슬픔에 굴하지 않고 비켜<span class="c">A</span>서지 않으며
+어느 <span class="c">E</span>결에 반짝이는 꽃눈을 달고 우<span class="c">A</span>렁우렁 잎들을 키우는 사랑이야말고
+<span class="c">E</span>짙푸른 숲이 되고 산이 되어 메아리로 <span class="c">B7</span> 남는다는 것을
+
+누가뭐래도 <span class="c">A</span> 사람이 꽃<span class="c">E</span>보다 아름다워
+이<span class="c">B7</span> 모든 외로움 이겨낸 바<span class="c">A</span>로 그 사람<span class="c">B7</span>
+누가 뭐래도 <span class="c">A</span> 그대는 꽃<span class="c">E</span>보다 아름다워
+노<span class="c">B7</span>래의 온기품고 사는 바로 <span class="c">A</span> 그대 바로 당신 바로 우리 우린 참사<span class="c">E</span>랑
+<span class="c">E</span><span class="c">E</span> <span class="c">A</span><span class="c">A</span> <span class="c">E</span><span class="c">E</span> <span class="c">B7</span><span class="c">A</span><span class="c">E</span><span class="c">B7</span></div>
+    </div>
+    <div class="nav-bar">
+      <a href="#song-2" class="nav-btn prev-btn">◀ 이전</a>
+      <a href="#main-page" class="nav-btn main-btn">메인</a>
+      <a href="#song-4" class="nav-btn next-btn">다음 ▶</a>
+    </div>
+  </div>
+
+  <!-- 4. 걱정말아요, 그대 -->
+  <div id="song-4" class="song-page">
+    <div class="song-header">
+      <div class="song-title-wrap">
+        <h2 class="song-title">4. 걱정말아요, 그대</h2>
+        <div class="song-meta"><span>전인권 (2004)</span></div>
+      </div>
+      <div class="zoom-controls">
+        <button type="button" class="zoom-btn" data-zoom="-2">−</button>
+        <button type="button" class="zoom-btn" data-zoom="0">맞춤</button>
+        <button type="button" class="zoom-btn" data-zoom="2">+</button>
+      </div>
+    </div>
+    <div class="lyrics-viewport">
+      <div class="lyrics-content"><span class="c">C</span>그대여 아무<span class="c">G</span>걱정 하지 <span class="c">Am</span> 말아요 <span class="c">Am7</span> 우리<span class="c">F</span>함께 <span class="c">G</span> 노래 합시<span class="c">C</span>다
+<span class="c">F</span>그대 아픈 기억들 모두 <span class="c">Em</span> 그대여 <span class="c">C</span> 그대 가슴 <span class="c">G</span> 깊이 묻어 <span class="c">Am</span> 버리<span class="c">Adim7</span>고
+<span class="c">C</span> 지나간 것 <span class="c">G</span> 은 <span class="c">Am</span> 지나간 대<span class="c">Am7</span>로 <span class="c">F</span>그런 의미<span class="c">G</span> 가 있<span class="c">C</span>죠
+<span class="c">C</span> 떠난 이에 <span class="c">G</span> 게 <span class="c">Am</span> 노래<span class="c">Em</span> 하세요 <span class="c">F</span>후회없이 <span class="c">G</span> 사랑했노라 말해<span class="c">C</span>요
+
+<span class="c">C</span> 그댄 너무 <span class="c">G</span> 힘든 일이 <span class="c">Am</span> 많았죠 <span class="c">Am7</span>새로 <span class="c">F</span>움을 <span class="c">G</span> 잃어 버렸<span class="c">C</span>죠
+<span class="c">F</span>그대 힘든 얘기들 모두 <span class="c">Em</span> 그대여 <span class="c">C</span> 그대 탓으로 <span class="c">G</span> 훌훌 털어 <span class="c">Am</span> 버리<span class="c">Adim7</span>고
+<span class="c">C</span> 지나간 것 <span class="c">G</span> 은 <span class="c">Am</span> 지나간 대<span class="c">Am7</span>로 <span class="c">F</span>그런 의미 <span class="c">G</span>가 있<span class="c">C</span>죠
+<span class="c">C</span>우리 다함 <span class="c">G</span>께 <span class="c">Am</span> 노래<span class="c">Em</span>합시다 <span class="c">F</span>후회없이 <span class="c">G</span> 꿈을 꾸었다 말해<span class="c">C</span>요
+
+<span class="c">C</span> 지나간 것 <span class="c">G</span> 은 <span class="c">Am</span> 지나간 대<span class="c">Am7</span>로 <span class="c">F</span>그런 의미 <span class="c">G</span>가 있<span class="c">C</span>죠
+<span class="c">C</span>우리 다함 <span class="c">G</span>께 <span class="c">Am</span> 노래 <span class="c">Em</span> 합시다 <span class="c">F</span>후회없이 <span class="c">G</span> 꿈을 꾸었다 말해<span class="c">C</span>요
+<span class="c">C</span> 지나간 것 <span class="c">G</span> 은 <span class="c">Am</span> 지나간 대<span class="c">Am7</span>로 <span class="c">F</span>그런 의미 <span class="c">G</span> 가 있<span class="c">C</span>죠
+<span class="c">C</span>우리 다함 <span class="c">G</span>께 <span class="c">Am</span> 노래<span class="c">Em</span>합시다 <span class="c">F</span>새로운 <span class="c">G</span>꿈을 꾸겠다 말해<span class="c">C</span>요
+<span class="c">A7</span> <span class="c">D</span></div>
+    </div>
+    <div class="nav-bar">
+      <a href="#song-3" class="nav-btn prev-btn">◀ 이전</a>
+      <a href="#main-page" class="nav-btn main-btn">메인</a>
+      <a href="#song-5" class="nav-btn next-btn">다음 ▶</a>
+    </div>
+  </div>
+
+  <!-- 5. 돌아와요 부산항에 -->
+  <div id="song-5" class="song-page">
+    <div class="song-header">
+      <div class="song-title-wrap">
+        <h2 class="song-title">5. 돌아와요 부산항에</h2>
+        <div class="song-meta"><span>조용필 1976</span><span class="note-badge">BE</span></div>
+      </div>
+      <div class="zoom-controls">
+        <button type="button" class="zoom-btn" data-zoom="-2">−</button>
+        <button type="button" class="zoom-btn" data-zoom="0">맞춤</button>
+        <button type="button" class="zoom-btn" data-zoom="2">+</button>
+      </div>
+    </div>
+    <div class="lyrics-viewport">
+      <div class="lyrics-content"><span class="c">Em</span>꽃피<span class="c">B7</span>는 동백섬<span class="c">Em</span>에 봄이 <span class="c">D</span>왔건<span class="c">G</span>만 <span class="c">B7</span>
+<span class="c">Em</span>형제 떠<span class="c">B7</span>난 <span class="c">Em</span>부산항<span class="c">B7</span>에 <span class="c">Em</span>갈매기만 <span class="c">B7</span>슬피 우<span class="c">Em</span>네
+<span class="c">Am</span>오륙도<span class="c">G</span>돌아가는<span class="c">Am</span>연락선 마<span class="c">B7</span>다
+<span class="c">Am</span>목메어 불러봐도 <span class="c">G</span>대답 없는 내 형제<span class="c">B7</span>여
+<span class="c">Em</span>돌아와요 <span class="c">Am</span>부산항에 <span class="c">Em</span>그리운 <span class="c">B7</span>내 형제<span class="c">Em</span>여
+
+<span class="c">Em</span>가고<span class="c">B7</span>파 목이 메<span class="c">Em</span>어 부르던 <span class="c">D</span>이 거리<span class="c">G</span>는 <span class="c">B7</span>
+<span class="c">Em</span>그리워<span class="c">B7</span>서 <span class="c">Em</span>헤매이<span class="c">B7</span>던 <span class="c">Em</span>긴긴날의 <span class="c">B7</span>꿈이었<span class="c">Em</span>지
+<span class="c">Am</span>언제나 <span class="c">G</span>말이 없는 <span class="c">Am</span>저 물결들<span class="c">B7</span>도
+<span class="c">Am</span>부딪쳐 슬퍼하며 <span class="c">G</span>가는 길을 막았었<span class="c">B7</span>지
+<span class="c">Em</span>돌아왔다 <span class="c">Am</span>부산항에 <span class="c">Em</span>그리운 <span class="c">B7</span>내 형제<span class="c">Em</span>여                                          @연가G</div>
+    </div>
+    <div class="nav-bar">
+      <a href="#song-4" class="nav-btn prev-btn">◀ 이전</a>
+      <a href="#main-page" class="nav-btn main-btn">메인</a>
+      <a href="#song-6" class="nav-btn next-btn">다음 ▶</a>
+    </div>
+  </div>
+
+  <!-- 6. 연가 -->
+  <div id="song-6" class="song-page">
+    <div class="song-header">
+      <div class="song-title-wrap">
+        <h2 class="song-title">6. 연가</h2>
+        <div class="song-meta"><span>뉴질랜드 마오리족 (1972)</span><span class="note-badge">D</span></div>
+      </div>
+      <div class="zoom-controls">
+        <button type="button" class="zoom-btn" data-zoom="-2">−</button>
+        <button type="button" class="zoom-btn" data-zoom="0">맞춤</button>
+        <button type="button" class="zoom-btn" data-zoom="2">+</button>
+      </div>
+    </div>
+    <div class="lyrics-viewport">
+      <div class="lyrics-content"><span class="c">G</span>비 바람이 치던 바다 <span class="c">G7</span>잔잔해져 <span class="c">C</span>오면
+오늘 그대 오시<span class="c">D</span>려나 저 바다건너<span class="c">G</span>서
+<span class="c">G</span>밤 하늘에 반짝이는 <span class="c">G7</span>별빛도 아름답<span class="c">C</span>지만
+사랑스런 그대<span class="c">D</span>눈은 더욱 아름다워<span class="c">G</span>라
+<span class="c">G</span>그대만<span class="c">C</span>을 기다리<span class="c">G</span>리 내사랑<span class="c">D7</span>영원히 기다리<span class="c">G</span>리~
+<span class="c">G7</span> 그대만<span class="c">C</span>을 기다리<span class="c">G</span>리 내사랑<span class="c">D7</span>영원히 기다리<span class="c">G</span>리~                        @조개D
+
+</div>
+    </div>
+    <div class="nav-bar">
+      <a href="#song-5" class="nav-btn prev-btn">◀ 이전</a>
+      <a href="#main-page" class="nav-btn main-btn">메인</a>
+      <a href="#song-7" class="nav-btn next-btn">다음 ▶</a>
+    </div>
+  </div>
+
+  <!-- 7. 조개껍질 묶어 -->
+  <div id="song-7" class="song-page">
+    <div class="song-header">
+      <div class="song-title-wrap">
+        <h2 class="song-title">7. 조개껍질 묶어</h2>
+        <div class="song-meta"><span>윤형주(1972)</span><span class="note-badge">A</span></div>
+      </div>
+      <div class="zoom-controls">
+        <button type="button" class="zoom-btn" data-zoom="-2">−</button>
+        <button type="button" class="zoom-btn" data-zoom="0">맞춤</button>
+        <button type="button" class="zoom-btn" data-zoom="2">+</button>
+      </div>
+    </div>
+    <div class="lyrics-viewport">
+      <div class="lyrics-content"><span class="c">D</span>조개껍질 묶어<span class="c">G</span>   <span class="c">A</span>그녀의 목에걸고 <span class="c">D</span>
+<span class="c">D</span>불가에 마주앉아<span class="c">G</span> <span class="c">A7</span>밤새 속삭이네 <span class="c">D</span>
+<span class="c">D</span>저멀리 달그림자<span class="c">G</span> <span class="c">A</span>시원한 파도소리 <span class="c">D</span>
+<span class="c">D</span>여름밤은 깊<span class="c">G</span>어만가고 <span class="c">A7</span>잠은 오질않네 <span class="c">D</span>
+<span class="c">D</span>랄랄 랄랄랄라<span class="c">G</span> <span class="c">A</span>랄라랄 라랄랄라 <span class="c">D</span>
+<span class="c">D</span>랄랄 라랄랄 <span class="c">G</span> 랄랄 랄랄 <span class="c">A</span> 랄랄 라랄랄라 <span class="c">D</span>
+                                                     @사랑D
+2. 아침이 늦어져서 모두들 배고파도 함께 웃어가며 식사를 기다리네
+반찬은 한두가지 집생각 나지만은 시큼한 김치만 있어주어도 내게는 진수성찬
+랄랄 랄랄랄라 랄라랄 라랄랄라 랄랄 라랄랄 랄랄 랄랄 랄랄 라랄랄라
+3. 밥이 새카맣게 타버려 못먹어도 모기가 밤새물어도 모두들 웃는얼굴
+암만 생각해도 집에는 가야할텐데 바다가좋고 그녀가 있는데 어쩔수가 없네
+랄랄 랄랄랄라 랄라랄 라랄랄라 랄랄 라랄랄 랄랄 랄랄 랄랄 라랄랄라</div>
+    </div>
+    <div class="nav-bar">
+      <a href="#song-6" class="nav-btn prev-btn">◀ 이전</a>
+      <a href="#main-page" class="nav-btn main-btn">메인</a>
+      <a href="#song-8" class="nav-btn next-btn">다음 ▶</a>
+    </div>
+  </div>
+
+  <!-- 8. 사랑하는 마음 -->
+  <div id="song-8" class="song-page">
+    <div class="song-header">
+      <div class="song-title-wrap">
+        <h2 class="song-title">8. 사랑하는 마음</h2>
+        <div class="song-meta"><span>김세환(1974)</span><span class="note-badge">D</span></div>
+      </div>
+      <div class="zoom-controls">
+        <button type="button" class="zoom-btn" data-zoom="-2">−</button>
+        <button type="button" class="zoom-btn" data-zoom="0">맞춤</button>
+        <button type="button" class="zoom-btn" data-zoom="2">+</button>
+      </div>
+    </div>
+    <div class="lyrics-viewport">
+      <div class="lyrics-content"><span class="c">D</span>사랑하는 마음보다<span class="c">A7</span>더 좋은건 없을<span class="c">D</span>걸
+사랑받는 그 순간<span class="c">Bm</span>보다<span class="c">Em</span>흐뭇한건<span class="c">A7</span> 없을<span class="c">D</span>걸
+<span class="c">D</span>사랑의 눈길보다 <span class="c">A7</span>정다운건 없을<span class="c">D</span>걸
+스쳐닿는 그손끝 <span class="c">Bm</span>보다 <span class="c">Em</span>짜릿한건 <span class="c">A7</span>없을<span class="c">D</span>걸
+<span class="c">G</span> 혼자선 알수없는 <span class="c">A7</span> 야릇한 기<span class="c">D</span>쁨<span class="c">D7</span>
+<span class="c">G</span> 천만번 더 들어도 <span class="c">A7</span> 기분 좋은말 사랑 <span class="c">A7</span> 해
+<span class="c">D</span>사랑하는 마음보다<span class="c">A7</span>신나는 건 없을<span class="c">D</span>걸
+밀려오는 그마음<span class="c">Bm</span>보다 <span class="c">Em</span> 포근한건 <span class="c">A7</span>없을<span class="c">D</span>걸
+<span class="c">G</span>혼자선 알수없는 <span class="c">A7</span> 야릇한 행<span class="c">D</span>복 <span class="c">D7</span>
+<span class="c">G</span>억만번 더 들어도 <span class="c">A7</span> 기분 좋은말 사랑 <span class="c">A7</span> 해
+<span class="c">D</span>사랑하는 마음보다<span class="c">A7</span>신나는 건 없을<span class="c">D</span>걸
+스쳐닿는 그손끝<span class="c">Bm</span>보다<span class="c">Em</span>짜릿한건 <span class="c">A7</span> 없을<span class="c">D</span>걸
+<span class="c">A7</span>짜릿한건 없을<span class="c">D</span>걸
+<span class="c">A7</span>짜릿한건 없을<span class="c">D</span>걸 <span class="c">D</span><span class="c">D</span><span class="c">D</span>            @편지G</div>
+    </div>
+    <div class="nav-bar">
+      <a href="#song-7" class="nav-btn prev-btn">◀ 이전</a>
+      <a href="#main-page" class="nav-btn main-btn">메인</a>
+      <a href="#song-9" class="nav-btn next-btn">다음 ▶</a>
+    </div>
+  </div>
+
+  <!-- 9. 편지 -->
+  <div id="song-9" class="song-page">
+    <div class="song-header">
+      <div class="song-title-wrap">
+        <h2 class="song-title">9. 편지</h2>
+        <div class="song-meta"><span>어니온즈 1973</span><span class="note-badge">B</span></div>
+      </div>
+      <div class="zoom-controls">
+        <button type="button" class="zoom-btn" data-zoom="-2">−</button>
+        <button type="button" class="zoom-btn" data-zoom="0">맞춤</button>
+        <button type="button" class="zoom-btn" data-zoom="2">+</button>
+      </div>
+    </div>
+    <div class="lyrics-viewport">
+      <div class="lyrics-content"><span class="c">G</span> 말없이 건네주<span class="c">C</span>고 달아<span class="c">D7</span>난 차거운<span class="c">G</span>손 <span class="c">G7</span>
+가슴 <span class="c">C</span> 속 울려주<span class="c">G</span>던 눈물 <span class="c">D7</span>젖은 편<span class="c">G</span>지
+<span class="c">G</span>하얀 종이 위<span class="c">C</span>에 곱<span class="c">D7</span>게 써 내려<span class="c">G</span>간 <span class="c">G7</span>
+너의 <span class="c">C</span>진실 알아내<span class="c">G</span>곤 난 그<span class="c">D7</span>만 울어버렸<span class="c">G</span>네
+멍<span class="c">C</span>뚫린 내 가슴<span class="c">G</span>에 서러 <span class="c">D7</span> 움이 물들이<span class="c">G</span>면 <span class="c">G7</span>
+떠나<span class="c">C</span>버린 너에<span class="c">G</span>게 <span class="c">E</span>~~ 사랑<span class="c">Am</span>노래 <span class="c">D7</span>보낸<span class="c">G</span>다.                       @너Am</div>
+    </div>
+    <div class="nav-bar">
+      <a href="#song-8" class="nav-btn prev-btn">◀ 이전</a>
+      <a href="#main-page" class="nav-btn main-btn">메인</a>
+      <a href="#song-10" class="nav-btn next-btn">다음 ▶</a>
+    </div>
+  </div>
+
+  <!-- 10. 너 -->
+  <div id="song-10" class="song-page">
+    <div class="song-header">
+      <div class="song-title-wrap">
+        <h2 class="song-title">10. 너</h2>
+        <div class="song-meta"><span>이종용(1975)</span><span class="note-badge">A</span></div>
+      </div>
+      <div class="zoom-controls">
+        <button type="button" class="zoom-btn" data-zoom="-2">−</button>
+        <button type="button" class="zoom-btn" data-zoom="0">맞춤</button>
+        <button type="button" class="zoom-btn" data-zoom="2">+</button>
+      </div>
+    </div>
+    <div class="lyrics-viewport">
+      <div class="lyrics-content"><span class="c">Am</span>낙엽지던 그 숲속에 <span class="c">G</span>파란 바닷가에 <span class="c">F</span>떨리는 손 잡아주던 <span class="c">E7</span>너
+<span class="c">Am</span>별빛같은 눈망울로 <span class="c">G</span>영원을 약속하며 <span class="c">F</span>나를 위해 기도하던 <span class="c">E7</span>너
+웃<span class="c">G</span>음지<span class="c">Am</span>면 눈<span class="c">G</span>감은<span class="c">C</span>너
+내<span class="c">Dm</span>곁을 떠난뒤 <span class="c">C</span>외로운 집시처럼<span class="c">Dm</span>밤을 태워 버린 <span class="c">Am</span>숱한 나날들
+<span class="c">Dm</span>오늘도 추억속에 <span class="c">C</span>맴돌다 지쳐버린 <span class="c">E7</span>쓸쓸한 나의 <span class="c">Am</span>너                                              @화Am
+
+바람에 실려가고 빗소리에 몰리는 잊혀버린 너의 목소리
+부서지는 머리결을 봄비처럼 날리우고 되돌아선 너의 옛모습
+웃음지면 눈감은 너
+내곁을 떠난뒤 외로운 집시처럼 밤을 태워 버린 숱한 나날들
+오늘도 추억속에 맴돌다 지쳐버린 창백한 나의 너
+창백한 나의 너</div>
+    </div>
+    <div class="nav-bar">
+      <a href="#song-9" class="nav-btn prev-btn">◀ 이전</a>
+      <a href="#main-page" class="nav-btn main-btn">메인</a>
+      <a href="#song-11" class="nav-btn next-btn">다음 ▶</a>
+    </div>
+  </div>
+
+  <!-- 11. 화 -->
+  <div id="song-11" class="song-page">
+    <div class="song-header">
+      <div class="song-title-wrap">
+        <h2 class="song-title">11. 화</h2>
+        <div class="song-meta"><span>사월과 오월 1972</span></div>
+      </div>
+      <div class="zoom-controls">
+        <button type="button" class="zoom-btn" data-zoom="-2">−</button>
+        <button type="button" class="zoom-btn" data-zoom="0">맞춤</button>
+        <button type="button" class="zoom-btn" data-zoom="2">+</button>
+      </div>
+    </div>
+    <div class="lyrics-viewport">
+      <div class="lyrics-content">1. <span class="c">Am</span> 너와 맹<span class="c">G</span>세한 <span class="c">F</span>반지 보<span class="c">E7</span>며
+<span class="c">Am</span>반지같이 <span class="c">G</span>동그란<span class="c">F</span>너의 얼굴 그리<span class="c">E7</span>며
+<span class="c">Am</span> 오늘도 <span class="c">G</span> 젖은 짚단 태우듯 <span class="c">Am</span> 또 하루를 <span class="c">G</span> 보냈다
+<span class="c">Am</span> 오늘도 <span class="c">G</span> 젖은 짚단 태우 듯~<span class="c">E</span>~~
+
+[후렴]
+<span class="c">Am</span> 이대로 <span class="c">G</span>이별일 순 없다
+<span class="c">Am</span> 화가 이 세상 <span class="c">G</span>끝에 있다면 <span class="c">Am</span> 끝까지 <span class="c">G</span>따르리
+<span class="c">Am</span> 그래도 <span class="c">G</span>안되면 <span class="c">Am</span> 화 안된다  <span class="c">C</span> 더 가지<span class="c">E7</span>마
+                                                   @한잔Em
+2. 너와 맹세한 반지 보며
+반지같이 동그란 너의 얼굴 그리며
+오늘도 애 태우며 또 너를 생각했다
+오늘도 애 태우며</div>
+    </div>
+    <div class="nav-bar">
+      <a href="#song-10" class="nav-btn prev-btn">◀ 이전</a>
+      <a href="#main-page" class="nav-btn main-btn">메인</a>
+      <a href="#song-12" class="nav-btn next-btn">다음 ▶</a>
+    </div>
+  </div>
+
+  <!-- 12. 한잔의 추억 -->
+  <div id="song-12" class="song-page">
+    <div class="song-header">
+      <div class="song-title-wrap">
+        <h2 class="song-title">12. 한잔의 추억</h2>
+        <div class="song-meta"><span>이장희 1973</span><span class="note-badge">E</span></div>
+      </div>
+      <div class="zoom-controls">
+        <button type="button" class="zoom-btn" data-zoom="-2">−</button>
+        <button type="button" class="zoom-btn" data-zoom="0">맞춤</button>
+        <button type="button" class="zoom-btn" data-zoom="2">+</button>
+      </div>
+    </div>
+    <div class="lyrics-viewport">
+      <div class="lyrics-content"><span class="c">Em</span>늦은밤 <span class="c">Am</span> 쓸쓸히<span class="c">Em</span>창가<span class="c">B7</span>에 앉<span class="c">Em</span>아
+<span class="c">Em</span> 꺼져가는 <span class="c">Am</span> 불빛을 <span class="c">Em</span> 바라 보며<span class="c">B7</span>는
+<span class="c">Em</span> 어데선가 <span class="c">D</span>날 부르는 <span class="c">C</span>소리가 들<span class="c">B7</span>려
+<span class="c">Em</span> 취한 눈 <span class="c">D</span>크게 뜨고 <span class="c">C</span>바라 보며<span class="c">B7</span>는
+<span class="c">Em</span> 반쯤찬 <span class="c">Am</span>술잔 위에 <span class="c">Em</span>어리<span class="c">B7</span>는 얼<span class="c">Em</span>굴
+
+[후렴]
+<span class="c">G</span> 마시자<span class="c">C</span>~ <span class="c">G</span> 한잔의 추억 <span class="c">D</span>
+<span class="c">G</span> 마시자<span class="c">C</span>~ <span class="c">G</span> 한잔의 술 <span class="c">D</span>
+마<span class="c">Em</span>시자 <span class="c">D</span> 마셔버리<span class="c">Em</span>자                       @또만나D
+
+2. 기나긴 겨울밤을 함께 지내며 소리없는 흐느낌을 서로 달래며
+마주치는 술잔위에 흐르던 사연 흔들리는 불빛위에 어리는 모습
+그리운 그 얼굴을 술잔에 닮네 
+3. 어두운 밤거리에 나홀로 서서 희미한 가로등을 바라 보며는
+어데선가 날 부르는 소리가 들려 행여 하는 마음에 뒤돌아 보면
+보이는 건 외로운 내 그림자</div>
+    </div>
+    <div class="nav-bar">
+      <a href="#song-11" class="nav-btn prev-btn">◀ 이전</a>
+      <a href="#main-page" class="nav-btn main-btn">메인</a>
+      <a href="#song-13" class="nav-btn next-btn">다음 ▶</a>
+    </div>
+  </div>
+
+  <!-- 13. 또만나요 -->
+  <div id="song-13" class="song-page">
+    <div class="song-header">
+      <div class="song-title-wrap">
+        <h2 class="song-title">13. 또만나요</h2>
+        <div class="song-meta"><span>딕훼밀리 1974</span><span class="note-badge">DAA</span></div>
+      </div>
+      <div class="zoom-controls">
+        <button type="button" class="zoom-btn" data-zoom="-2">−</button>
+        <button type="button" class="zoom-btn" data-zoom="0">맞춤</button>
+        <button type="button" class="zoom-btn" data-zoom="2">+</button>
+      </div>
+    </div>
+    <div class="lyrics-viewport">
+      <div class="lyrics-content"><span class="c">D</span>지금은 우리가  <span class="c">A</span>헤어져야 할 시간 다음에 또 만나<span class="c">D</span>요
+<span class="c">D</span>지금은 우리가 <span class="c">A</span>헤어져야 할 시간 다음에 또 만나<span class="c">D</span>요
+<span class="c">G</span>헤어지는 마음이야 <span class="c">D</span>아쉬웁지만 <span class="c">A</span>웃으면서 헤어져<span class="c">D</span>요
+<span class="c">G</span>다음에 또 만날 날을 <span class="c">D</span>약속하면서 <span class="c">A</span>이제 그만 헤어져<span class="c">D</span>요
+<span class="c">D</span><span class="c">A</span><span class="c">D</span>  <span class="c">D</span><span class="c">A</span><span class="c">D</span>
+빠빠빠 빠빠빠~~</div>
+    </div>
+    <div class="nav-bar">
+      <a href="#song-12" class="nav-btn prev-btn">◀ 이전</a>
+      <a href="#main-page" class="nav-btn main-btn">메인</a>
+      <a href="#song-1" class="nav-btn next-btn">다음 ▶</a>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      var activePage = null;
+
+      function fitLyricsToScreen(pageEl) {
+        if (!pageEl) return;
+        var viewport = pageEl.querySelector(".lyrics-viewport");
+        var content = pageEl.querySelector(".lyrics-content");
+        if (!viewport || !content) return;
+
+        var availableHeight = viewport.clientHeight - 8;
+        if (availableHeight <= 0) return;
+
+        var low = 9;
+        var high = 32;
+        var best = low;
+
+        while (low <= high) {
+          var mid = Math.floor((low + high) / 2);
+          content.style.fontSize = mid + "px";
+          if (content.scrollHeight <= availableHeight) {
+            best = mid;
+            low = mid + 1;
+          } else {
+            high = mid - 1;
+          }
+        }
+
+        content.style.fontSize = best + "px";
+        content.dataset.fontSize = String(best);
+        viewport.scrollTop = 0;
+      }
+
+      function syncView() {
+        var hash = window.location.hash;
+        var pages = document.querySelectorAll(".song-page");
+        var found = null;
+
+        for (var i = 0; i < pages.length; i++) {
+          pages[i].classList.remove("active");
+          if ("#" + pages[i].id === hash) {
+            found = pages[i];
+          }
+        }
+
+        if (found) {
+          var changed = activePage !== found;
+          activePage = found;
+          document.body.classList.add("viewing-song");
+          found.classList.add("active");
+          if (changed) {
+            var vp = found.querySelector(".lyrics-viewport");
+            if (vp) {
+              vp.scrollTop = 0;
+              vp.scrollLeft = 0;
+            }
+            window.scrollTo(0, 0);
+            requestAnimationFrame(function () {
+              fitLyricsToScreen(found);
+            });
+          }
+        } else {
+          activePage = null;
+          document.body.classList.remove("viewing-song");
+          window.scrollTo(0, 0);
+        }
+      }
+
+      document.addEventListener("click", function (e) {
+        var zoomBtn = e.target.closest(".zoom-btn");
+        if (zoomBtn && activePage) {
+          var delta = parseInt(zoomBtn.getAttribute("data-zoom"), 10);
+          var content = activePage.querySelector(".lyrics-content");
+          if (!content) return;
+          if (delta === 0) {
+            fitLyricsToScreen(activePage);
+          } else {
+            var current = parseFloat(content.dataset.fontSize || getComputedStyle(content).fontSize) || 16;
+            var next = Math.max(8, Math.min(44, current + delta));
+            content.style.fontSize = next + "px";
+            content.dataset.fontSize = String(next);
+          }
+          return;
+        }
+
+        var link = e.target.closest('a[href^="#"]');
+        if (link) {
+          setTimeout(syncView, 20);
+        }
+      });
+
+      window.addEventListener("hashchange", syncView);
+      window.addEventListener("DOMContentLoaded", syncView);
+      window.addEventListener("load", syncView);
+      window.addEventListener("resize", function () {
+        if (activePage) fitLyricsToScreen(activePage);
+      });
+
+      document.addEventListener("keydown", function (e) {
+        if (!activePage) return;
+        if (e.key === "ArrowLeft") {
+          var prev = activePage.querySelector(".prev-btn");
+          if (prev) window.location.hash = prev.getAttribute("href");
+        } else if (e.key === "ArrowRight") {
+          var next = activePage.querySelector(".next-btn");
+          if (next) window.location.hash = next.getAttribute("href");
+        } else if (e.key === "Escape") {
+          window.location.hash = "#main-page";
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

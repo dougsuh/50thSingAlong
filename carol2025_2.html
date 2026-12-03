@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=0.5, maximum-scale=5.0, user-scalable=yes">
+  <title>크리스마스 캐롤</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100vh;
+      background-color: #0a1a3c; /* 어두운 청색 */
+      color: #ffffff; /* 흰색 가사 */
+      font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    #main-page,
+    #song-page {
+      width: 100%;
+      max-width: 720px;
+      height: 100vh;
+      height: 100dvh;
+      margin: 0 auto;
+      padding: 12px 14px 14px;
+      flex-direction: column;
+    }
+
+    /* 첫 메인 페이지는 기본 표시 */
+    #main-page {
+      display: flex;
+    }
+
+    /* 노래 페이지는 초기 숨김 */
+    #song-page {
+      display: none;
+    }
+
+    /* 메인 페이지 */
+    .main-header {
+      display: grid;
+      grid-template-columns: 72px 1fr 72px;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 0 10px;
+      flex-shrink: 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.25);
+      margin-bottom: 8px;
+    }
+
+    .main-header h1 {
+      text-align: center;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      color: #ffffff;
+    }
+
+    .home-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 34px;
+      padding: 0 10px;
+      background-color: #1d4ed8;
+      color: #ffffff;
+      border: 1px solid #60a5fa;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .home-btn:active,
+    .home-btn:hover {
+      background-color: #2563eb;
+    }
+
+    .song-list {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 4px;
+    }
+
+    .song-btn {
+      flex: 1 0 auto;
+      width: 100%;
+      min-height: 36px;
+      padding: 6px 12px;
+      background-color: #163168;
+      color: #ffffff;
+      border: 1px solid #3b63b8;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .song-btn:active,
+    .song-btn:hover {
+      background-color: #244a96;
+    }
+
+    .song-btn-num {
+      color: #93c5fd;
+      margin-right: 6px;
+      font-weight: 700;
+    }
+
+    .song-btn-sub {
+      font-size: 12px;
+      color: #b8d0ff;
+      font-weight: 400;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 38%;
+    }
+
+    /* 개별 노래 페이지 */
+    .song-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.25);
+      flex-shrink: 0;
+    }
+
+    .song-title-wrap {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .song-title {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.25;
+      word-break: keep-all;
+    }
+
+    .song-meta {
+      margin-top: 3px;
+      font-size: 13px;
+      color: #b8d0ff;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .note-badge {
+      display: inline-block;
+      padding: 1px 6px;
+      background-color: rgba(255, 255, 255, 0.16);
+      border-radius: 4px;
+      color: #fde047;
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    /* 확대/축소 버튼 */
+    .zoom-controls {
+      display: flex;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .zoom-btn {
+      height: 32px;
+      min-width: 32px;
+      padding: 0 7px;
+      background-color: #163168;
+      color: #ffffff;
+      border: 1px solid #3b63b8;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .zoom-btn:active,
+    .zoom-btn:hover {
+      background-color: #244a96;
+    }
+
+    /* 가사 영역 */
+    .lyrics-viewport {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      padding: 4px 2px 8px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .lyrics-content {
+      white-space: pre-wrap;
+      word-break: keep-all;
+      color: #ffffff;
+      line-height: 1.55;
+      font-size: 17px;
+      font-weight: 500;
+    }
+
+    /* 기타 코드 (빨간색) */
+    .chord {
+      color: #ff3333;
+      font-weight: 800;
+    }
+
+    /* 하단 버튼 3개: 동일한 크기와 모양 */
+    .nav-bar {
+      display: flex;
+      gap: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.25);
+      flex-shrink: 0;
+    }
+
+    .nav-btn {
+      flex: 1;
+      width: 0;
+      height: 48px;
+      background-color: #1d4ed8;
+      color: #ffffff;
+      border: 1px solid #60a5fa;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .nav-btn:active,
+    .nav-btn:hover {
+      background-color: #2563eb;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 메인 페이지 (버튼을 HTML에 직접 배치) -->
+  <section id="main-page">
+    <header class="main-header">
+      <a href="index.html" class="home-btn">◀ 홈</a>
+      <h1>크리스마스 캐롤</h1>
+      <span></span>
+    </header>
+    <div id="song-list" class="song-list">
+      <button type="button" class="song-btn" onclick="openSong(0)"><span><span class="song-btn-num">1.</span>고요한 밤 거룩한 밤</span><span class="song-btn-sub">waltz · Key G</span></button>
+      <button type="button" class="song-btn" onclick="openSong(1)"><span><span class="song-btn-num">2.</span>탄 일 종</span><span class="song-btn-sub">Key D</span></button>
+      <button type="button" class="song-btn" onclick="openSong(2)"><span><span class="song-btn-num">3.</span>징 글 벨 (Jingle bells)</span><span class="song-btn-sub">Key D</span></button>
+      <button type="button" class="song-btn" onclick="openSong(3)"><span><span class="song-btn-num">4.</span>White Christmas</span><span class="song-btn-sub">Key C</span></button>
+      <button type="button" class="song-btn" onclick="openSong(4)"><span><span class="song-btn-num">5.</span>Silver bells</span><span class="song-btn-sub">waltz · Key A</span></button>
+      <button type="button" class="song-btn" onclick="openSong(5)"><span><span class="song-btn-num">6.</span>Santa Claus is coming to town</span><span class="song-btn-sub">Key C</span></button>
+      <button type="button" class="song-btn" onclick="openSong(6)"><span><span class="song-btn-num">7.</span>울면안돼</span><span class="song-btn-sub">Key C</span></button>
+      <button type="button" class="song-btn" onclick="openSong(7)"><span><span class="song-btn-num">8.</span>창 밖을 보라</span><span class="song-btn-sub">Key C</span></button>
+      <button type="button" class="song-btn" onclick="openSong(8)"><span><span class="song-btn-num">9.</span>루돌프 사슴코</span><span class="song-btn-sub">Key G</span></button>
+      <button type="button" class="song-btn" onclick="openSong(9)"><span><span class="song-btn-num">10.</span>오! 거룩한 밤</span><span class="song-btn-sub">찬 622 · slow rock</span></button>
+      <button type="button" class="song-btn" onclick="openSong(10)"><span><span class="song-btn-num">11.</span>Oh! Holy night</span><span class="song-btn-sub">slow rock (원키 Bb)</span></button>
+      <button type="button" class="song-btn" onclick="openSong(11)"><span><span class="song-btn-num">12.</span>Feliz Navidad</span><span class="song-btn-sub">= merry Christmas</span></button>
+      <button type="button" class="song-btn" onclick="openSong(12)"><span><span class="song-btn-num">13.</span>북치는 소년</span><span class="song-btn-sub">Key A</span></button>
+      <button type="button" class="song-btn" onclick="openSong(13)"><span><span class="song-btn-num">14.</span>The little drummer boy</span><span class="song-btn-sub">Key A</span></button>
+      <button type="button" class="song-btn" onclick="openSong(14)"><span><span class="song-btn-num">15.</span>Deck the halls 장식하세</span><span class="song-btn-sub">Key E</span></button>
+      <button type="button" class="song-btn" onclick="openSong(15)"><span><span class="song-btn-num">16.</span>참 반가운 신도여</span><span class="song-btn-sub">Key A</span></button>
+      <button type="button" class="song-btn" onclick="openSong(16)"><span><span class="song-btn-num">17.</span>저 들 밖에 한밤중에</span><span class="song-btn-sub">waltz · Key A</span></button>
+      <button type="button" class="song-btn" onclick="openSong(17)"><span><span class="song-btn-num">18.</span>What a Wonderful World</span><span class="song-btn-sub">Key C</span></button>
+    </div>
+  </section>
+
+  <!-- 개별 노래 페이지 -->
+  <section id="song-page">
+    <header class="song-header">
+      <div class="song-title-wrap">
+        <h2 id="song-title" class="song-title"></h2>
+        <div id="song-meta" class="song-meta"></div>
+      </div>
+      <div class="zoom-controls" aria-label="글자 크기 조절">
+        <button type="button" class="zoom-btn" onclick="changeZoom(-2)" title="축소">−</button>
+        <button type="button" class="zoom-btn" onclick="fitLyricsToScreen()" title="화면 맞춤">맞춤</button>
+        <button type="button" class="zoom-btn" onclick="changeZoom(2)" title="확대">+</button>
+      </div>
+    </header>
+
+    <main id="lyrics-viewport" class="lyrics-viewport">
+      <div id="lyrics-content" class="lyrics-content"></div>
+    </main>
+
+    <nav class="nav-bar" aria-label="곡 이동">
+      <button type="button" class="nav-btn" onclick="prevSong()">◀ 이전</button>
+      <button type="button" class="nav-btn" onclick="goMain()">메인</button>
+      <button type="button" class="nav-btn" onclick="nextSong()">다음 ▶</button>
+    </nav>
+  </section>
+
+  <script>
+    var songs = [
+      {
+        title: "고요한 밤 거룩한 밤",
+        info: "Silent Night",
+        notes: "waltz · Key G",
+        lyrics:
+          "1. {G}고요한 밤 거룩한 밤 {D7}어 둠에 {G}묻힌 밤 {C}주의 부모 앉{G}아서\n" +
+          "   {C}감사기-도 {G}드-릴때 {D7}아기 잘도 잔{G}다- 아기 {D7}잘도 잔{G}다\n\n" +
+          "2. {G}고요한 밤 거룩한 밤 {D7}영광이 {G}둘린 밤 {C}천군 천-사 {G}나타나\n" +
+          "   {C}기뻐노-래 {G}불-렀네 {D7}왕이 나셨도{G}다- 왕이 {D7}나셨도{G}다\n\n" +
+          "3. {G}고요한 밤 거룩한 밤 {D7}동방의 {G}박사들 {C}별을 보-고 {G}찾아와\n" +
+          "   {C}꿇어경-배 {G}드-렸네 {D7}왕이 나셨도{G}다- 왕이 {D7}나셨도{G}다\n\n" +
+          "4. {G}고요한 밤 거룩한 밤 {D7}주 예수 {G}나신 밤 {C}그의 얼-굴 {G}광채가\n" +
+          "   {C}세상빛-이 {G}되-셨네 {D7}왕이 나셨도{G}다- 왕이 {D7}나셨도{G}다\n\n" +
+          "{G}Silent night holy night, {D7}all is calm. {G}All is bright.\n" +
+          "{C}Round your Virgin {G}Mother and child.\n" +
+          "{C}Holy infant so {G}tender and mild\n" +
+          "{D7}Sleeping heavenly {G}peace Sleeping {D7}heavenly {G}peace"
+      },
+      {
+        title: "탄 일 종",
+        info: "",
+        notes: "Key D",
+        lyrics:
+          "{D}탄일종이 땡땡{A7}땡 - 은은하게 들린{D}다\n" +
+          "저 {G}깊고깊은 산골 {D}오막살이에도 {A7}탄일종이 울린{D}다\n" +
+          "{D}탄일종이 땡땡{A7}땡 - 멀리멀리 퍼진{D}다\n" +
+          "저 {G}바닷가에 사는 {D}어부들에게도 {A7}탄일종이 울린{D}다"
+      },
+      {
+        title: "징 글 벨 (Jingle bells)",
+        info: "국문 / 영문",
+        notes: "Key D",
+        lyrics:
+          "{D}흰눈 사이로 썰매를 타{G}고 달리는 {A}기분 상쾌도 하{D}다\n" +
+          "{D}종이 울려서 장단 맞추{G}니 흥겨워서 {D}소리높여 {A}노래 부른{D}다\n" +
+          "{D}종소리 울려라 종소리 울려 {G}우리 썰매 {D}빨리 달려 종소리 울{A}려라\n" +
+          "{D}종소리 울려라 종소리 울려 {G}기쁜 노래 {D}부르면서 {A}빨리 달리{D}자\n\n" +
+
+          "{D}Dashing through the snow. In a one horse open {G}sleigh.\n" +
+          "O'er the fields we {A}go. Laughing all the {D}way\n" +
+          "{D}Bells on bob-tail ring making spirits {G}bright.\n" +
+          "What fun {D}is to ride and sing a {A}sleighing song to{D}night\n\n" +
+          "{D}Jingle bells, jingle bells. Jingle all the way.\n" +
+          "Oh! {G}What fun it is to {D}ride {A}in a one open sleigh.\n" +
+          "{D}Jingle bells, jingle bells. Jingle all the way.\n" +
+          "Oh! {G}What fun it is to {D}ride {A}in a one open {D}sleigh."
+      },
+      {
+        title: "White Christmas",
+        info: "국문 / 영문",
+        notes: "Key C",
+        lyrics:
+          "{C}꿈- 속에 보는{F}화이트 크리스{G7}마스\n" +
+          "{F} 또 다시{Dm}돌아{G7}왔구{C}나- 방울 소리\n" +
+          "{F}명랑하게{Fm}도 {C}흰눈속을 {G7} 썰매는 간다\n" +
+          "{C} 꿈- 속에 보는 {F}화이트 {G7}크리스마스\n" +
+          "{F}카드에 {Dm}적어{G7}보내{C}는 메리크리스마스\n" +
+          "{F}평안하{Fm}라 - 복주{C}시는 {G7} 거룩한 밤{C}에\n\n" +
+          "{C}I'm dreaming of a {F}white {G7}Christmas.\n" +
+          "{F} Just like the {Dm} ones I {G7} used to {C}know where the tree tops\n" +
+          "{F} glisten and {Fm} children listen to {C}hear {G7} sleigh bells in the snow\n" +
+          "{C}I'm dreaming of a {F}white {G7}Christmas.\n" +
+          "{F}With every {Dm}Christmas {G7}card I {C}write May your {C} days be\n" +
+          "{F}merry and {Fm} bright and may {C} all your {G7}Christmases be {C}white"
+      },
+      {
+        title: "Silver bells",
+        info: "국문 / 영문",
+        notes: "waltz · Key A",
+        lyrics:
+          "{A} 거리마다 오고 가는 많은 {D} 사람들 - 이\n" +
+          "웃으 {E7} 면서 기다리던 {A} 크리스마스\n" +
+          "{A} 아이 들도 노인 들도 은종 {D} 을 만들 - 어\n" +
+          "거리 {E7} 마다 크게 울리 {A} 네 실버 벨 {D} 실버 벨\n" +
+          "{E7} 아름다운 종소 {A} 리를\n" +
+          "{A} 종소리 {D} 울려라 {E7} 크리스마스 다가 오 {A} 네\n\n" +
+          "{A} City side walks busy side walks dressed in {D} holiday style\n" +
+          "In the {E7} air there's a feeling of {A} Christmas\n" +
+          "{A} Children laughing people passing meeting {D} smile after smile\n" +
+          "And on {E7} every street corner you {A}hear Silver bells {D}Silver bells\n" +
+          "{E7} It's Christmas time in the {A}city\n" +
+          "Ring a ring {D}Hear them ring {E7} Soon it will be Christmas {A}day."
+      },
+      {
+        title: "Santa Claus is coming to town",
+        info: "영문",
+        notes: "Key C",
+        lyrics:
+          "You {C}better watch {C7}out you {F}better not {Fm}cry. {C}Better not {C7}pout. I'm\n" +
+          "{F}Telling you {Fm}why. {C}Santa {Am}Claus is {Dm}coming {G7}to {C}town{Am} \n" +
+          "{C}He's Making a {C7}list and {F}checking it {Fm}twice. {C}Gonna find {C7}out who's " +
+          "{F}Naughty or {Fm}nice. {C}Santa {Am}Claus is {Dm}coming {G7}to {C}town \n" +
+          "He {Dm7}Sees you when you're {Am}sleeping He {Dm7}knows when you're a-" +
+          "{F}-wake. He {A7}Know if you've been {Dm7}bad or {G}good.\n So be " +
+          "{Am7}good for {D7}goodness {G}Sake. \nOh! You {C}better watch {C7}out. You " +
+          "{F}better not {Fm}cry. {C}Better not {C7}pout. {F}I'm telling you {Fm}why.\n" +
+          "{C}Santa {Am}Claus is {Dm}coming {G7}to {C}town."
+      },
+      {
+        title: "울면안돼",
+        info: "국문",
+        notes: "Key C",
+        lyrics:
+          "{C}울면{C7}안돼 {F}울면{Fm}안돼 {C}산타{C7}할아버지는 {F}우는 애들{Fm}엔 " +
+          "{C}선 - {Am}물을 {Dm}안주 - {G7}신대 {C}요 산타{C7}할아버지는 {F}알고계신{Fm}데\n" +
+          "{C}누가 착한{C7}앤지 {F}나쁜{Fm}앤지 {C}오늘{Am}밤엔 {Dm}다녀{G7}가신{C}대\n" +
+          "{Dm}잠잘때나 {Am}일어날때도 {Dm}짜증날때 장난할{F}때도 " +
+          "{A7}산타할아{G}버지는 모든 {Am}것을 알고 {D7}계신{G}데\n" +
+          "{C}울면{C7}안돼 {F}울면{Fm}안돼 {C}산타 할아{C7}버지는\n" +
+          "{F}우리마{Fm}을 {G}오늘{Am}밤에 {Dm}다녀{G7}가신{C}데"
+      },
+      {
+        title: "창 밖을 보라",
+        info: "",
+        notes: "Key C",
+        lyrics:
+          "{C} 창 밖을 보라 창밖을 보라 흰눈아 내린{G7}다\n" +
+          "{G7} 창밖을 보라 창밖을 보라 찬겨울이 왔{C}다\n" +
+          "{C} 썰매를 타는 어린애들은 해가는 줄도 모르{G7}고\n" +
+          "{G7} 눈길위에다 썰매를 깔고 즐겁게 달린{C}다\n" +
+          "{F} 긴긴해가 다 가고 {C}어둠이 오면\n" +
+          "{F} 오색빛이 찬란한 거리 {G7}거리에 성탄 빛\n" +
+          "{C} 추운겨울이 다가기전에 마음껏 즐기{G7}라\n" +
+          "{G7} 맑고 흰눈이 새봄빛속에 사라지기 전{C}에"
+      },
+      {
+        title: "루돌프 사슴코",
+        info: "",
+        notes: "Key G",
+        lyrics:
+          "{G} 루돌프 사슴코는 매우 반짝이는 {D} 코 {D7}\n" +
+          "만일 네가 봤다면 불붙는다 했겠{G}지\n 다른 모든 사슴들 놀려대며 웃었{D}네 {D7}\n" +
+          "{D7} 가엾은 저 루돌프 외톨이가 되었{G}네\n" +
+          "{C} 안개낀 성{G}탄절날 {D7}싼타말하 {G}길 {D} 루돌프 코가 밝으니 {G}썰매를 끌{D7}어주렴\n" +
+          "{G} 그후론 사슴들이 그를 매우 사랑했{D7}네 루돌프 사슴코는 길이길이 기억되{G}리"
+      },
+      {
+        title: "오! 거룩한 밤",
+        info: "찬 622 · 원키 Bb",
+        notes: "slow rock · Key G",
+        lyrics:
+          "[1절]\n" +
+          "{G}거룩하고 {C}기쁜 이 날{G}밤은 우리의 구주님{D7}이 나신 {G}밤\n" +
+          "허물과 죄의 {C}검은 맘속{G}에—서 끝없이 {Bm}잠 들고{F#7}있는 이 땅{Bm}에\n" +
+          "희{D}망의 새벽{G}동이 터온다 - 깊{D}은 잠에서 {G}속히 일어나\n" +
+          "{Em}무—릎 꿇{Bm}고 저 {Am}천사노래 {Em}듣게 오 {G}거{D7}룩한 {G}밤 {D}주님 " +
+          "{G}탄생하신 {D}밤 오 {D7}거룩한 {G}밤{Am}- 주{G}님{D7}이 나신 {G}밤\n\n" +
+          "[2절]\n" +
+          "{G}빛나는 새 {C}벽별에 끌{G}리어 {G}찾아온 {D7}동방박사 들같{G}이\n" +
+          "우리도 믿음의{C}밝은빛을 {G}따—라 어리신 {Bm}주 앞에{F#7}나와 절하{Bm}리\n" +
+          "{D}만왕의 왕된 {G}우리 주님께 - {D}말구유에서 {G}탄생하셨네\n" +
+          "{Em}무—릎 꿇{Bm}고 저 {Am}천사노래 {Em}듣게 오 {G}거{D7}룩한 {G}밤 {D}주님 " +
+          "{G}탄생하신 {D}밤 오 {D7}거룩한 {G}밤{Am}- 주{G}님{D7}이 나신 {G}밤"
+      },
+      {
+        title: "Oh! Holy night",
+        info: "원키 Bb",
+        notes: "slow rock · Key G",
+        lyrics:
+          "Oh! {G}Holy night, the {C}stars are shining {G}bright\n" +
+          "This is a night of {D7}dear Savior's {G}birth\n" +
+          "Long lay the world in {C}sin and error {G}pining. Till he {Bm}appeared\n" +
+          "and the {F#7}soul felt its {Bm}worth.\n" +
+          "A {D}thrill of hope, the {G}weary world rejoices For {D}yonder breaks\n" +
+          "a {G}new and glori-ous morn. {Em}Fall on your {Bm}knees.\n" +
+          "Oh {Am}hear the angels {Em}voices Oh {G}ni{D7}ght di{G}vine{C} Oh {G}night {D7}when " +
+          "Christ was {G}born\n" +
+          "Oh {D7}night di{G}vine{Am} Oh {G}night {D7}Oh night {G}divine"
+      },
+      {
+        title: "Feliz Navidad",
+        info: "(= merry Christmas)",
+        notes: "Key A",
+        lyrics:
+          "[X 2]\n" +
+          "{A}Feliz Navi{D}dad {E7}Feliz Navi{A}dad\n" +
+          "Feliz Navi{D}dad Prospero {E7}Ano y FeLiCi{A}dad\n\n" +
+          "[X 2]\n" +
+          "{A}I wanna wish {D}your merry Christmas\n" +
+          "{E7}I wanna wish {A}your merry Christmas\n" +
+          "{F#m}I wanna wish {D}your merry Christmas\n" +
+          "From the {E7}bottom of my {A}heart"
+      },
+      {
+        title: "북치는 소년",
+        info: "국문 1~3절",
+        notes: "Key A",
+        lyrics:
+          "1. {A}노래하자 파 {E7}람팜팜{A}팜\n  {A}기쁜 구주 성탄 파 {E7}람팜팜{A}팜\n" +
+          "   {E7}즐거운 {A}노래로 파 {E7}람팜팜팜\n  말구유 {A7}아기에 파 {D}람팜팜팜 " +
+          " {D}람팜팜팜 {A}람팜팜{E7}팜\n  {A}영광의 노래 파 {E7}람팜팜팜 람팜팜{A}팜\n\n" +
+          "2. {A}아기 예수 파 {E7}람팜팜{A}팜\n  {A}헐벗은 내게도 파 {E7}람팜팜{A}팜\n" +
+          "   {E7}드릴것 {A}없어도 파 {E7}람팜팜팜 \n  만민의 {A7}왕앞에 {D}람팜팜팜 " +
+          "{D}람팜팜팜 {A}람팜팜{E7}팜  \n {A}평화의 노래 파 {E7}람팜팜팜 람팜팜{A}팜\n\n" +
+          "3. {A}성모마리아 파 {E7}람팜팜{A}팜 \n  {A}기도를 드리고 파 {E7}람팜팜{A}팜\n" +
+          "   {E7}염소와 {A}양떼도 파 {E7}람팜팜팜 긴밤을 {A7}지키네 \n  파 {D}람팜팜팜  " +
+          "람팜팜팜 {A}람팜팜{E7}팜  \n  {A}축복의 노래 파 {E7}람팜팜팜 람팜팜{A}팜\n\n"
+      },
+      {
+        title: "The little drummer boy",
+        info: "영문",
+        notes: "Key A",
+        lyrics:
+          "{A}Come they told me {E7}pa rum pum {A}pum pum\n" +
+          "{A}A new born king to see {E7}pa rum pum {A}pum pum\n" +
+          "{E7}Our finest gifts we bring pa rum pum pum pum\n" +
+          "{A}To lay before the king {E7}pa rum pum {A}pum pum\n" +
+          "Rum pum pum pum {E7}rum pum pum {A}pum\n" +
+          "2. {A}So to honor him {E7}pa rum pum {A}pum pum\n" +
+          "When we come {A}Little baby {E7}pa rum pum {A}pum pum\n" +
+          "{A}I am a poor boy too {E7}pa rum pum {A}pum pum\n" +
+          "{E7}I have no gift to bring pa rum pum pum pum\n" +
+          "{A}That's fit to give a King {E7}pa rum pum {A}pum pum\n" +
+          "Rum pum pum pum {E7}rum pum pum {A}pum\n\n" +
+          "{A}Shall I play for you {E7}pa rum pum {A}pum pum\n" +
+          "On my drum {A}Mary nodded {E7}pa rum pum {A}pum pum\n" +
+          "{A}The ox and ass kept time {E7}pa rum pum {A}pum pum\n" +
+          "{E7}I played my drum for him pa rum pum pum pum\n" +
+          "{A}I played my best for him {E7}pa rum pum {A}pum pum\n" +
+          "Rum pum pum pum {E7}rum pum pum {A}pum\n\n" +
+          "{A}Then he smiled at me {E7}pa rum pum {A}pum pum\n" +
+          "Me and my drum {A}Little baby {E7}pa rum pum {A}pum pum\n" +
+          "{A}I am a poor boy too {E7}pa rum pum {A}pum pum\n" +
+          "{E7}I have no gift to bring pa rum pum pum pum\n" +
+          "{A}That's fit to give a King {E7}pa rum pum {A}pum pum\n" +
+          "Rum pum pum pum {E7}rum pum pum {A}pum\n\n" +
+          "{A}Shall I play for you {E7}pa rum pum {A}pum pum\n" +
+          "On my {A}drum"
+      },
+      {
+        title: "Deck the halls 장식하세",
+        info: "국문 1~3절",
+        notes: "Key E",
+        lyrics:
+          "[1절]\n" +
+          "{E}아름답게 장식하세 {B7}파랄랄랄랄 - {E}랄랄랄라\n" +
+          "{E}기쁜계절 돌아왔네 {B7}파랄랄랄랄 - {E}랄랄랄라\n" +
+          "{B7}아름다운 {E}옷을입고 파랄랄 파랄랄 {B7}랄랄라\n" +
+          "{E}성탄노래 불러보세 {B7}파랄랄랄랄 - {E}랄랄랄라\n\n" +
+          "[2절]\n" +
+          "{E}타고있는 저불보라 {B7}파랄랄랄랄 - {E}랄랄랄라\n" +
+          "{E}기쁜마음 노래하자 {B7}파랄랄랄랄 - {E}랄랄랄라\n" +
+          "{B7}즐거웁게 {E}춤을추고 파랄랄 파랄랄 {B7}랄랄라\n" +
+          "{E}귀한성탄 얘기하세 {B7}파랄랄랄랄 - {E}랄랄랄라\n\n" +
+          "[3절]\n" +
+          "{E}묵은해는 빨리가고 {B7}파랄랄랄랄 - {E}랄랄랄라\n" +
+          "{E}눈과바람 불더라도 {B7}파랄랄랄랄 - {E}랄랄랄라\n" +
+          "{B7}아이들아 {E}소리쳐서 파랄랄 파랄랄 {B7}랄랄라\n" +
+          "{E}새해맞이 노래하자 {B7}파랄랄랄랄 - {E}랄랄랄라"
+      },
+      {
+        title: "참 반가운 신도여",
+        info: "코드가 잘 안 맞는다. 너무 자주 바뀐다.",
+        notes: "Key A",
+        lyrics:
+          "1. 참 {A}반가운 {E}신도여 다 {A}이리와서 베들레헴 {D}성 - 내를\n" +
+          "   {E}가봅시다 저 {A}구유에 누이신 {E}아 - 기를 보고\n\n" +
+          "2. 저 {A}천사여 {E}찬송을 높이 {A}불러서 온 광할한 {D}천 - 지를\n" +
+          "   {E}울리게해 주 {A}하나님에게 늘 {E}영 - 광 돌리고\n\n" +
+          "3. 이 {A}세상에 {E}주께서 강생{A}할 때 참 신과 {D}사 - 람이\n" +
+          "   {E}되시려고 동{A}정녀의 몸에서 {E}나 - 시였으니\n\n" +
+          "4. 여{A}호와의 {E}말씀이 육신을 {A}입어 날 구원할 {D}구 - 주가\n" +
+          "   {E}되셨도다 늘 {A}감사한 찬송을 {E}올 - 려보내고\n\n" +
+          "[후렴]\n" +
+          "엎드려 {A}절하세 엎드려 절 하세 엎드려 절하세 {E7}구세주 {A}났네"
+      },
+      {
+        title: "저 들 밖에 한밤중에",
+        info: "코드가 잘 안 맞는다. 너무 자주 바뀐다.",
+        notes: "waltz · Key A",
+        lyrics:
+          "1. {A}저 들 밖에 {E}한밤중에 {A}양틈에 {D}자던 {A}목자를\n" +
+          "   천사들이 {E}전하여 {A}준 주 나신 {D}소식 {A}들었네\n\n" +
+          "2. {A}저 동방에 {E}별 하나가 {A}이상한 {D}빛을 {A}비 추어\n" +
+          "   이 땅위에 {E}큰 영광{A}이 나타날 {D}징조 {A}보였네\n\n" +
+          "3. {A}그 한 별이 {E}베들레헴 {A}향하여 {D}비로 {A}오더니\n" +
+          "   아기 예수 {E}누우신 {A}집 그 위에 {D}오자 {A}멈췄네\n\n" +
+          "4. {A}동방박사 {E}세 사람이 {A}새 아기 {D}보고 {A}절 하고\n" +
+          "   그 보배함 {E}다 열어{A}서 세 가지 {D}예물 {A}드렸네\n\n" +
+          "[후렴]\n" +
+          "노엘 노엘 {D}노엘 {A}노엘 이스라엘 왕이 {E7}나셨{A}네 {D}아 {A}멘"
+      },
+      {
+        title: "What a Wonderful World",
+        info: "Intro: C Dm C Dm",
+        notes: "Key C",
+        lyrics:
+          "{C} {Dm} {C} {Dm}\n\n" +
+          "[Verse 1]\n" +
+          "I see {C}trees of {Em}green, {F}red roses {Em}too\n" +
+          "{Dm}I see them {C}bloom, {E7}for me and {Am}you\n" +
+          "And I {Ab}think to {Dm7}myself, {G}what a wonderful {C}world {G}\n\n" +
+          "[Verse 2]\n" +
+          "I see {C}skies of {Em}blue and {F}clouds of {Em}white\n" +
+          "{Dm}The bright blessed {C}day, the {E7}dark sacred {Am}night\n" +
+          "And I {Ab}think to {Dm7}myself, {G}what a wonderful {C}world {Dm} {Dm} {C}\n\n" +
+          "[Bridge]\n" +
+          "The {G}colours of the rainbow, so {C}pretty in the sky\n" +
+          "{G}Are also on the faces of {C}people going by\n" +
+          "I see {Am}friends shaking {Em}hands saying {Am}how do you {Em}do\n" +
+          "{Am}They're really {Em}saying {Dm}I {C}love {G}you\n\n" +
+          "[Verse 3]\n" +
+          "I hear {C}babies {Em}crying, I {F}watch them {Em}grow\n" +
+          "{Dm}They'll learn much {C}more than {E7}I'll ever {Am}know\n" +
+          "And I {Ab}think to {Dm7}myself, {G}what a wonderful {C}world {Bb7} {A7}\n" +
+          "Yes I {Dm7}think to {G7}myself, what a wonderful {Cmaj7}world"
+      }
+    ];
+
+    var currentIndex = 0;
+    var currentFontSize = 18;
+
+    function formatLyrics(raw) {
+      return raw.replace(/\{([^}]+)\}/g, '<span class="chord">$1</span>');
+    }
+
+    function openSong(index) {
+      currentIndex = index;
+      var song = songs[currentIndex];
+
+      document.getElementById("main-page").style.display = "none";
+      document.getElementById("song-page").style.display = "flex";
+
+      document.getElementById("song-title").textContent = (currentIndex + 1) + ". " + song.title;
+
+      var metaHTML = "";
+      if (song.info) {
+        metaHTML += "<span>" + song.info + "</span>";
+      }
+      if (song.notes) {
+        metaHTML += '<span class="note-badge">' + song.notes + "</span>";
+      }
+      var metaEl = document.getElementById("song-meta");
+      metaEl.innerHTML = metaHTML;
+      metaEl.style.display = metaHTML ? "flex" : "none";
+
+      var viewport = document.getElementById("lyrics-viewport");
+      var content = document.getElementById("lyrics-content");
+      content.innerHTML = formatLyrics(song.lyrics);
+      viewport.scrollTop = 0;
+      viewport.scrollLeft = 0;
+
+      requestAnimationFrame(fitLyricsToScreen);
+    }
+
+    function fitLyricsToScreen() {
+      var viewport = document.getElementById("lyrics-viewport");
+      var content = document.getElementById("lyrics-content");
+      var availableHeight = viewport.clientHeight - 12;
+      if (availableHeight <= 0) return;
+
+      var low = 11;
+      var high = 30;
+      var best = low;
+
+      while (low <= high) {
+        var mid = Math.floor((low + high) / 2);
+        content.style.fontSize = mid + "px";
+
+        if (content.scrollHeight <= availableHeight) {
+          best = mid;
+          low = mid + 1;
+        } else {
+          high = mid - 1;
+        }
+      }
+
+      currentFontSize = best;
+      content.style.fontSize = currentFontSize + "px";
+      viewport.scrollTop = 0;
+    }
+
+    function changeZoom(delta) {
+      var content = document.getElementById("lyrics-content");
+      currentFontSize = Math.max(10, Math.min(44, currentFontSize + delta));
+      content.style.fontSize = currentFontSize + "px";
+    }
+
+    function goMain() {
+      document.getElementById("song-page").style.display = "none";
+      document.getElementById("main-page").style.display = "flex";
+    }
+
+    function prevSong() {
+      var prevIndex = (currentIndex - 1 + songs.length) % songs.length;
+      openSong(prevIndex);
+    }
+
+    function nextSong() {
+      var nextIndex = (currentIndex + 1) % songs.length;
+      openSong(nextIndex);
+    }
+
+    window.addEventListener("resize", function () {
+      if (document.getElementById("song-page").style.display === "flex") {
+        fitLyricsToScreen();
+      }
+    });
+
+    document.addEventListener("keydown", function (e) {
+      if (document.getElementById("song-page").style.display !== "flex") return;
+      if (e.key === "ArrowLeft") prevSong();
+      else if (e.key === "ArrowRight") nextSong();
+      else if (e.key === "Escape") goMain();
+    });
+  </script>
+</body>
+</html>
