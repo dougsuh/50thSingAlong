@@ -1,0 +1,951 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, minimum-scale=0.5, maximum-scale=5.0, user-scalable=yes">
+  <title>9000</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      width: 100%;
+      min-height: 100vh;
+      background-color: #0a1a3c; /* 어두운 청색 */
+      color: #ffffff; /* 흰색 가사 */
+      font-family: 'Malgun Gothic', 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif;
+      -webkit-text-size-adjust: 100%;
+    }
+
+    #main-page,
+    #song-page {
+      width: 100%;
+      max-width: 720px;
+      height: 100vh;
+      height: 100dvh;
+      margin: 0 auto;
+      padding: 12px 14px 14px;
+      flex-direction: column;
+    }
+
+    /* 첫 메인 페이지는 기본 표시 */
+    #main-page {
+      display: flex;
+    }
+
+    /* 노래 페이지는 초기 숨김 */
+    #song-page {
+      display: none;
+    }
+
+    /* 메인 페이지 */
+    .main-header {
+      display: grid;
+      grid-template-columns: 72px 1fr 72px;
+      align-items: center;
+      gap: 8px;
+      padding: 4px 0 10px;
+      flex-shrink: 0;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.25);
+      margin-bottom: 8px;
+    }
+
+    .main-header h1 {
+      text-align: center;
+      font-size: 22px;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+      color: #ffffff;
+    }
+
+    .home-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 34px;
+      padding: 0 10px;
+      background-color: #1d4ed8;
+      color: #ffffff;
+      border: 1px solid #60a5fa;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      text-decoration: none;
+      white-space: nowrap;
+    }
+
+    .home-btn:active,
+    .home-btn:hover {
+      background-color: #2563eb;
+    }
+
+    .song-list {
+      flex: 1;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      padding-bottom: 4px;
+    }
+
+    .song-btn {
+      flex: 1 0 auto;
+      width: 100%;
+      min-height: 36px;
+      padding: 6px 12px;
+      background-color: #163168;
+      color: #ffffff;
+      border: 1px solid #3b63b8;
+      border-radius: 8px;
+      font-size: 15px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .song-btn:active,
+    .song-btn:hover {
+      background-color: #244a96;
+    }
+
+    .song-btn-num {
+      color: #93c5fd;
+      margin-right: 6px;
+      font-weight: 700;
+    }
+
+    .song-btn-sub {
+      font-size: 12px;
+      color: #b8d0ff;
+      font-weight: 400;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 38%;
+    }
+
+    /* 개별 노래 페이지 */
+    .song-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 8px;
+      margin-bottom: 8px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.25);
+      flex-shrink: 0;
+    }
+
+    .song-title-wrap {
+      min-width: 0;
+      flex: 1;
+    }
+
+    .song-title {
+      font-size: 20px;
+      font-weight: 700;
+      line-height: 1.25;
+      word-break: keep-all;
+    }
+
+    .song-meta {
+      margin-top: 3px;
+      font-size: 13px;
+      color: #b8d0ff;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .note-badge {
+      display: inline-block;
+      padding: 1px 6px;
+      background-color: rgba(255, 255, 255, 0.16);
+      border-radius: 4px;
+      color: #fde047;
+      font-weight: 700;
+      font-size: 12px;
+    }
+
+    /* 확대/축소 버튼 */
+    .zoom-controls {
+      display: flex;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .zoom-btn {
+      height: 32px;
+      min-width: 32px;
+      padding: 0 7px;
+      background-color: #163168;
+      color: #ffffff;
+      border: 1px solid #3b63b8;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .zoom-btn:active,
+    .zoom-btn:hover {
+      background-color: #244a96;
+    }
+
+    /* 가사 영역 */
+    .lyrics-viewport {
+      flex: 1;
+      min-height: 0;
+      overflow: auto;
+      padding: 4px 2px 8px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .lyrics-content {
+      white-space: pre-wrap;
+      word-break: keep-all;
+      color: #ffffff;
+      line-height: 1.55;
+      font-size: 17px;
+      font-weight: 500;
+    }
+
+    /* 기타 코드 (빨간색) */
+    .chord {
+      color: #ff3333;
+      font-weight: 800;
+    }
+
+    /* 하단 버튼 3개: 동일한 크기와 모양 */
+    .nav-bar {
+      display: flex;
+      gap: 10px;
+      padding-top: 10px;
+      border-top: 1px solid rgba(255, 255, 255, 0.25);
+      flex-shrink: 0;
+    }
+
+    .nav-btn {
+      flex: 1;
+      width: 0;
+      height: 48px;
+      background-color: #1d4ed8;
+      color: #ffffff;
+      border: 1px solid #60a5fa;
+      border-radius: 10px;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .nav-btn:active,
+    .nav-btn:hover {
+      background-color: #2563eb;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- 메인 페이지 (버튼을 HTML에 직접 배치) -->
+  <section id="main-page">
+    <header class="main-header">
+      <a href="index.html" class="home-btn">◀ 홈</a>
+      <h1>9000</h1>
+      <span></span>
+    </header>
+    <div id="song-list" class="song-list">
+      <button type="button" class="song-btn" onclick="openSong(0)"><span><span class="song-btn-num">1.</span>사람이 꽃보다 아름다워</span><span class="song-btn-sub">안치환 (1997)</span></button>
+      <button type="button" class="song-btn" onclick="openSong(1)"><span><span class="song-btn-num">2.</span>거꾸로 강을 거슬러 오르는 저 힘찬 연어들처럼</span><span class="song-btn-sub">강산에 (1998)</span></button>
+      <button type="button" class="song-btn" onclick="openSong(2)"><span><span class="song-btn-num">3.</span>내가 아는 한가지</span><span class="song-btn-sub">이덕진 (1992)</span></button>
+      <button type="button" class="song-btn" onclick="openSong(3)"><span><span class="song-btn-num">4.</span>사랑할수록</span><span class="song-btn-sub">부활 (1993)</span></button>
+      <button type="button" class="song-btn" onclick="openSong(4)"><span><span class="song-btn-num">5.</span>밤이 깊었네</span><span class="song-btn-sub">Crying Nut (2001)</span></button>
+      <button type="button" class="song-btn" onclick="openSong(5)"><span><span class="song-btn-num">6.</span>라라라</span><span class="song-btn-sub">SG워너비 (2004)</span></button>
+      <button type="button" class="song-btn" onclick="openSong(6)"><span><span class="song-btn-num">7.</span>봄봄봄</span><span class="song-btn-sub">로이킴 (2013)</span></button>
+      <button type="button" class="song-btn" onclick="openSong(7)"><span><span class="song-btn-num">8.</span>걱정말아요, 그대</span><span class="song-btn-sub">전인권 (2004)</span></button>
+      <button type="button" class="song-btn" onclick="openSong(8)"><span><span class="song-btn-num">9.</span>준비없는 이별</span><span class="song-btn-sub">녹색지대 (1995)</span></button>
+      <button type="button" class="song-btn" onclick="openSong(9)"><span><span class="song-btn-num">10.</span>사랑일뿐야</span><span class="song-btn-sub">이민우 (1990)</span></button>
+      <button type="button" class="song-btn" onclick="openSong(10)"><span><span class="song-btn-num">11.</span>누구라도 그러하듯이</span><span class="song-btn-sub">배인숙</span></button>
+      <button type="button" class="song-btn" onclick="openSong(11)"><span><span class="song-btn-num">12.</span>누구 없소</span><span class="song-btn-sub">한영애 (1988)</span></button>
+      <button type="button" class="song-btn" onclick="openSong(12)"><span><span class="song-btn-num">13.</span>집시여인</span><span class="song-btn-sub">이치현 (1989)</span></button>
+      <button type="button" class="song-btn" onclick="openSong(13)"><span><span class="song-btn-num">14.</span>그리움</span><span class="song-btn-sub">이동원 (1989)</span></button>
+      <button type="button" class="song-btn" onclick="openSong(14)"><span><span class="song-btn-num">15.</span>봄날은 간다</span><span class="song-btn-sub">백설희 (1954)</span></button>
+      <button type="button" class="song-btn" onclick="openSong(15)"><span><span class="song-btn-num">16.</span>Under the boardwalk</span><span class="song-btn-sub">Drifters</span></button>
+      <button type="button" class="song-btn" onclick="openSong(16)"><span><span class="song-btn-num">17.</span>Stand by your man</span><span class="song-btn-sub">카포+4</span></button>
+      <button type="button" class="song-btn" onclick="openSong(17)"><span><span class="song-btn-num">18.</span>Perhaps Love</span><span class="song-btn-sub">John Denver</span></button>
+      <button type="button" class="song-btn" onclick="openSong(18)"><span><span class="song-btn-num">19.</span>Have you ever seen the rain</span><span class="song-btn-sub">CCR</span></button>
+    </div>
+  </section>
+
+  <!-- 개별 노래 페이지 -->
+  <section id="song-page">
+    <header class="song-header">
+      <div class="song-title-wrap">
+        <h2 id="song-title" class="song-title"></h2>
+        <div id="song-meta" class="song-meta"></div>
+      </div>
+      <div class="zoom-controls" aria-label="글자 크기 조절">
+        <button type="button" class="zoom-btn" onclick="changeZoom(-2)" title="축소">−</button>
+        <button type="button" class="zoom-btn" onclick="fitLyricsToScreen()" title="화면 맞춤">맞춤</button>
+        <button type="button" class="zoom-btn" onclick="changeZoom(2)" title="확대">+</button>
+      </div>
+    </header>
+
+    <main id="lyrics-viewport" class="lyrics-viewport">
+      <div id="lyrics-content" class="lyrics-content"></div>
+    </main>
+
+    <nav class="nav-bar" aria-label="곡 이동">
+      <button type="button" class="nav-btn" onclick="prevSong()">◀ 이전</button>
+      <button type="button" class="nav-btn" onclick="goMain()">메인</button>
+      <button type="button" class="nav-btn" onclick="nextSong()">다음 ▶</button>
+    </nav>
+  </section>
+
+  <script>
+    var songs = [
+      {
+        title: "사람이 꽃보다 아름다워",
+        info: "안치환 (1997)",
+        notes: "",
+        lyrics:
+          "{CC}\n" +
+          "강물같은 노래를, 품고 {F} 사는 사람은,\n" +
+          "알게{C}되지, 음 알게되{F}지,\n" +
+          "{C} 내내 어두웠던 산들이,저녁이 되{F}면,\n" +
+          "왜 {C}강으로 스미어 꿈을 꾸다 밤이,\n" +
+          "{F} 깊을수록 말없이, 서로를 쓰다듬으며,\n" +
+          "{C}부등켜안은채, 느긋하게 정들{G7}어\n" +
+          "가는지를 음~\n" +
+          "\n" +
+          "{C}지독한 외로움에 쩔쩔{F}매본 사람은\n" +
+          "알게{C}되지 음 알게되{F}지\n" +
+          "{C}그 슬픔에 굴하지 않고 비켜{F}서지 않으며\n" +
+          "어느 {C}결에 반짝이는 꽃눈을 달고\n" +
+          "우{F}렁우렁 잎들을 키우는 사랑이야말고\n" +
+          "{C}짙푸른 숲이 되고 산이 되어\n" +
+          "메아리로 {G7} 남는다는 것을\n" +
+          "\n" +
+          "누가뭐래도 {F} 사람이 꽃{C}보다 아름다워\n" +
+          "이 {G7} 모든 외로움 이겨낸 바{F}로 그 사람 {G7}\n" +
+          "누가 뭐래도 {F} 그대는 꽃{C}보다 아름다워\n" +
+          "노{G7}래의 온기품고 사는 바로 {F} 그대\n" +
+          "바로 당신 바로 우리 우린 참사{C}랑\n" +
+          "{CC F F CC G7FCG7}"
+      },
+      {
+        title: "거꾸로 강을 거슬러 오르는 저 힘찬 연어들처럼",
+        info: "강산에 (1998)",
+        notes: "",
+        lyrics:
+          "{CEFFmC DGFC EFCG7}\n" +
+          "{C}흐르는 강물을 거꾸로 거슬러\n" +
+          "{E}오르는 연어들의 도무지 {F}알 수 없는\n" +
+          "{Fm}그들만의 신비한{C} 이유처럼\n" +
+          "{D}그 언제서부터인{G}가\n" +
+          "걸어 {F}걸어 걸어오는 이 {C}길\n" +
+          "앞으로 {E}얼마나 더 많이 {F}가야만 하는{C}지 {G7}\n" +
+          "\n" +
+          "여러 갈래 길 중 만약에\n" +
+          "이 길이 내가 걸어가고 있는\n" +
+          "돌아서 갈 수 밖에 없는 꼬부라진 길 일지라도\n" +
+          "딱딱해지는 발바닥 걸어 걸어 걸어 가다보면\n" +
+          "드넓은 꽃밭에 누워서 난 쉴 수 있겠지 예\n" +
+          "{CEFFmC DGFC EFCG7}\n" +
+          "여러 갈래 길 중 만약에\n" +
+          "이 길이 내가 걸어가고 있는\n" +
+          "막막한 어둠으로 별빛조차 없는 길 일지라도\n" +
+          "포기할 순 없는거야 걸어 걸어 걸어 가다보면\n" +
+          "뜨겁게 날 위해 부서진 햇살을 보겠지 예\n" +
+          "\n" +
+          "그래도 나에겐 너무나도 많은\n" +
+          "축복이란 걸 알아 수없이 많은 걸어\n" +
+          "가야 할 내 앞길이 있지 않나\n" +
+          "그래 다시 가다보면 걸어 걸어 걸어 가다보면\n" +
+          "어느날 그 모든 일들을 감사해 하겠지 예이예에\n" +
+          "\n" +
+          "보이지도 않는 끝, 지친 어깨 떨구고\n" +
+          "한숨짓는 그대, 두려워 말아요\n" +
+          "거꾸로 강을 거슬러 오르는\n" +
+          "저 힘찬 연어들처럼 걸어가다보면\n" +
+          "걸어가다보면 걸어가다보면"
+      },
+      {
+        title: "내가 아는 한가지",
+        info: "이덕진 (1992)",
+        notes: "",
+        lyrics:
+          "{Am}살아가는 동안 한 번도 안 올지 몰{D}라\n" +
+          "사랑{F}이라는 감{E7}정의 물{Am}결\n" +
+          "{Am}그런 때가 왔다는 건 삶이\n" +
+          "가끔 주는 선{D}물\n" +
+          "지금{F}까지 잘 {E7}견뎌왔다{Am}는\n" +
+          "[후렴] {C}널 {G}만났다는 건{Am}\n" +
+          "외{F}롭던 날들{C}의 보상 인{G7}걸\n" +
+          "{C}그래서 나{E7}는 맞이{Am}하게 된 거야\n" +
+          "{Dm7}그대라는 {G}커다란 운{C}명\n" +
+          "이 세상의 {G}무엇 하나{Am}도\n" +
+          "나{F}를 꺾을 수{C}는 없겠지{G7}만\n" +
+          "{C}너의 뜻대{E7}로 살아{Am}가는 것 만이\n" +
+          "{Dm7}내가 아는 {G7}한 가{C}지\n" +
+          "[2절]\n" +
+          "{Am}네가 원하는 건 나 또한 원하는 거{D}야\n" +
+          "이미 {F}나는 따{E7}로 있질 않{Am}아\n" +
+          "이별이라는 것 또한\n" +
+          "사랑했던 사람만{D}이\n" +
+          "가질 {F}수 있는 추{E7}억일지 몰{Am}라\n" +
+          "[후렴]"
+      },
+      {
+        title: "사랑할수록",
+        info: "부활 (1993)",
+        notes: "첫음 A",
+        lyrics:
+          "{FG7 FG7}    첫음 A\n" +
+          "{Am}한참 동안{C}을 찾아가{Dm}지 않은\n" +
+          "{G7}저 언덕 넘어 거리{C}에\n" +
+          "{G7}오래전 그 {Dm}모습 그 {Am} 대로 넌\n" +
+          "{Dm} 서있을 것같{E7}아\n" +
+          ": 내 {Am} 기억보{C}단 오래되버{Dm}린 얘기지\n" +
+          "{G7}널 보던 나의 그 모{C}습\n" +
+          "{G7}이제는 {Dm} 네가 널 피{Am}하려 고 하나\n" +
+          "{Dm} 언젠가의 너처{E7}럼\n" +
+          "이제 {C}너에 {Em} 게 난 아픔{Am}이 란걸 너를 {F}사랑{G7}하면 할수{C}록\n" +
+          "{Am} 멀리 떠나{F}가도록 스치{C}듯 시간의 흐름속{Dm}에:\n" +
+          "이제 {C}지나간 기억{Am}이라고 떠나{F}며 말{G7}하던 너에{C}게\n" +
+          "{Am} 시간이 흘러 지{F}날수록 너를 {C}사랑하면 할수 {Dm} 록\n" +
+          "{C}너에게 난 아픔이{Am}었다는 걸 너를 {F}사랑{G7}하면 할수{C}록"
+      },
+      {
+        title: "밤이 깊었네",
+        info: "Crying Nut (2001)",
+        notes: "",
+        lyrics:
+          "{A}밤이 깊었네 방황하며 노래하는 {F#}불빛들 이 밤에 {Bm}취해 흔들리고 있네{E7}요 벌써 새벽인{A}데 아직도 {F#}혼자네요 이 기분이 {Bm}나쁘지는 않네{E7}요 항상 당신곁{A}에 머물고 {F#}싶지만 이 밤에 {Bm}취해 떠나고만 싶네{E7}요 이 슬픔{A}을 알랑가 모르것어{F#}요 나의 구두여{Bm E7}너만은 떠나지마{A}라 워워{A7}워 하나둘 {D}피어오는 어린 시절 동화같은 별을 보면{A}서 {A7} 오늘밤 {D}술에 취한 마차타고 지친 달을 따러 가야{A}지 {E7}예 밤이 깊었{A}네 방황하며 노래하는 {F#}불빛들 이 밤에 {Bm}취해 흔들리고 있네{A}요\n" +
+          "~~~~~~~~~~~~~~~~~~~~~~\n" +
+          "{D}가지마라 가지마라 나를 두고 떠나지마{A}라 {A7}오늘밤 {D}새빨간 꽃잎처럼 그대발에 머물고싶{A}어 {E7}예 딱 한번이라{A}도 날 위해 웃어준다{F#}면 거짓말이였대{Bm}도 저별을 따다 줄텐{E7}데 아침이 밝아오{A}면 저 별은 사라질텐{F#}데 나는나는 어쩌{D}나 차라리\n" +
+          "{E7} 떠나가주오{A} 오오오{A7} 하나둘 {D}피워오는 어린 시절 동화같은 별을 보면서{A A7} 오늘밤 {D}술에 취한 마차타고 지친달을 따러 가야지{A A7 D}가지마라 가지마라 나를 두고 떠나지마라{A A7} 오늘밤 {D}새빨간 꽃잎처럼 그대발에 머물고 싶어{A} (날 안아줘) {E7 A G# G F# Bm A}"
+      },
+      {
+        title: "라라라",
+        info: "SG워너비 (2004)",
+        notes: "",
+        lyrics:
+          "{A}그대는 참 아름다워요 밤 하늘의 별빛보다 빛나요{E7}\n" +
+          "지친 {A}나의 마음을 따뜻{D}하게 감싸{Dm}줄 {E}그대 품이 나의 집이죠{A}  세찬 {F#m}바람 앞에서 꺼질듯 {C#m} 한 내 사랑도 잘 {D}참고서 이겨내줬어요{A} 정말 {F#m} 눈물나도록 고마{B}운 맘 아나요 {D}그대 내곁에 살아줘{E}서\n" +
+          "\n" +
+          "사랑{A}해요 사랑{E}해요 내가 {F#m} 그대에게 부족한걸 알 {C#m} 지만\n" +
+          "세월{D}을 걷다보면 지칠 {A}때도 있지{F#m} 만 {B}그대의 쉴곳이 되리라{E}  사랑{A}해요 고마운 내 {E}사랑 평생 {F#m} 그대만을 위해 부를 이 {D}노래 사랑 {A}노래 함께 불{E}러요 둘이{D}서 라랄{A}라\n" +
+          "\n" +
+          "(간주) 사랑{A}해요 소중한 내{E}사랑\n" +
+          "평생 {F#m} 그대만을 위해 부를 이 {D}노래\n" +
+          "사랑 {A}노래 함께 불{E}러요 둘이{D}서 라랄{A}라\n" +
+          "\n" +
+          "그대 {F#m} 쳐진 어깨가 내맘을 {C#m} 아프게 해요 잘 {D} 해준것도 없는 나라서 {A} 그대의  {F#m} 고운 손이 세월에 {B} 변했어요\n" +
+          "{D} 못지켜줘서 미안해 {E} 요\n" +
+          "\n" +
+          "사랑{A}해요 사랑{E}해요  내가 {F#m} 그대에게 부족한걸 알 {C#m} 지만\n" +
+          "세월{D}을 걷다보면 지칠 {A}때도 있지{F#m} 만\n" +
+          "{B}그대의 쉴곳이 되리라{E} 사랑{A}해요 고마운 내 {E}사랑\n" +
+          "평생 {F#m} 그대만을 위해 부를 이 {D}노래\n" +
+          "사랑 {A}노래 함께 불{E}러요 둘이{D}서 라랄{A}라\n" +
+          "\n" +
+          "고마{A}워요 고마{E}워요 그대  {F#m} 자신보다 나를 아껴준 {C#m} 사랑\n" +
+          "세상{D}이 등 돌려도 누가 {A}뭐라고 해도 {F#m}\n" +
+          "내가 {B}그대 지켜줄게요{E} 사랑{A}해요 소중한 내{E}사랑\n" +
+          "평생 {F#m} 그대만을 위해 부를 이 {D}노래\n" +
+          "사랑 {A}노래 함께 불{E}러요 둘이{D}서 라랄{A}라\n" +
+          "그대 {A}품이 나의 집{E}이죠 영원{D}히 라라{A}라"
+      },
+      {
+        title: "봄봄봄",
+        info: "로이킴 (2013)",
+        notes: "원키E",
+        lyrics:
+          "{CGAmEFGCG}\n" +
+          "{C}봄 봄 봄 {G}봄이 왔네요{Am}\n" +
+          "우리가 처{E}음 만났던{F} 그때의 {G}향기 그대로{CG}\n" +
+          "그{C}대가{G}앉아 있었던{Am}그 벤치 {E}옆에 나무도{F}\n" +
+          "∫ 아직도{G}남아있네요{C}\n" +
+          "{F}∫살아가다 보면 잊{C}혀질 거라{G}했지만ha\n" +
+          "{F}∫그 말을 하면 안될{C}거란걸 알고{G}있었소\n" +
+          "{C}그{G}대여{Am}너를{E}처음 본 순간{F} 나는바{G}로 알았지{C G}\n" +
+          "{C}그{G}대여{Am}나와{E}함께 해주오{F} 이봄{G}이 가기 전{C}에\n" +
+          "{CGAmEFGC}\n" +
+          "다시 {C}봄 봄 봄 {G}봄이 왔네요{Am}\n" +
+          "그대 없었{E}던 내 가슴{F} ∫ 시렸던{G}겨울을 지나{CG}\n" +
+          "또{C}벚꽃 잎이{G}피어나듯이{Am}다시 이 벤{E}치에 앉아 {F}\n" +
+          "∫ 추억을{G}그려 보네요{C}\n" +
+          "{F} ∫ 사랑하다 보면 무{C}뎌질 때도{G}있지만ha\n" +
+          "{F} ∫ 그 시간 마저 사랑{C}이란 걸 이제 {G} 알았소\n" +
+          "{C}그{G}대여{Am}너를{E}처음 본 순간{F} 나는바{G}로 알았지{C G}\n" +
+          "{C}그{G}대여{Am}나와{E}함께 해주오{F} 이봄{G}이 가기 전{C}에\n" +
+          "{Fm} ∫우리그만 참아요{C}∫이제 더{E}이상은 망설이지 마요{Am}\n" +
+          "{F}∫아팠던 날들{C}은 이{Am}제 뒤{F}로하고 말할 거예{G}요{GG}\n" +
+          "{C}그{G}대여{Am}너를{E}처음 본 순간{F} 나는바{G}로 알았지{C G}\n" +
+          "{C}그{G}대여{Am}나와{E}함께 해주오{F} 이봄{G}이 가기 전{C}에\n" +
+          "{CGAmEFGC} 봄봄봄봄…{G}음\n" +
+          "{CGAmEFGC} 봄봄봄봄…"
+      },
+      {
+        title: "걱정말아요, 그대",
+        info: "전인권 (2004)",
+        notes: "",
+        lyrics:
+          "{C}그대여 아무 {G7} 걱정 하지 {Am} 말아요\n" +
+          "우리{F}함께 {G7} 노래 합시 {C} 다\n" +
+          "{F}그대 아픈 기억들 모두 {Em} 그대여\n" +
+          "{Am} 그대 가슴 {G7} 깊이 묻어 {C} 버리고\n" +
+          "{C} 지나간 것 {G7} 은 {Am} 지나간 대 {C} 로\n" +
+          "{F}그런 의미{G7} 가 있 {C} 죠\n" +
+          "{C} 떠난 이에 {G7} 게 {Am} 노래 {Em} 하세요\n" +
+          "{F}후회없이 {G7} 사랑했노라 말해 {C} 요\n" +
+          "\n" +
+          "{C} 그댄 너무 {G7} 힘든 일이 {Am} 많았죠\n" +
+          "새로 {F}움을 {G7} 잃어 버렸 {C} 죠\n" +
+          "{F}그대 힘든 얘기들 모두 {Em} 그대여\n" +
+          "{Am} 그대 탓으로 {G7} 훌훌 털어 {C} 버리고\n" +
+          "\n" +
+          "{C} 지나간 것 {G7} 은 {Am} 지나간 대 {C} 로\n" +
+          "{F}그런 의미 {G7} 가 있 {C} 죠\n" +
+          "{C}우리 다함 {G7}께 {Am} 노래 {Em} 합시다\n" +
+          "{F}후회없이 {G7} 꿈을 꾸었다 말해 {C} 요\n" +
+          "\n" +
+          "{C} 지나간 것 {G7} 은 {Am} 지나간 대 {C} 로\n" +
+          "{F}그런 의미 {G7} 가 있 {C}죠\n" +
+          "{C}우리 다함 {G7}께 {Am} 노래 {Em} 합시다\n" +
+          "{F}후회없이 {G7} 꿈을 꾸었다 말해 {C} 요\n" +
+          "\n" +
+          "{C} 지나간 것 {G7} 은 {Am} 지나간 대 {Em}로\n" +
+          "{F}그런 의미 {G7} 가 있 {C} 죠\n" +
+          "{C}우리 다함 {G7}께 {Am} 노래 {Em}합시다\n" +
+          "{F} 새로운 {G7} 꿈을 꾸겠다 말해 {C} 요"
+      },
+      {
+        title: "준비없는 이별",
+        info: "녹색지대 (1995)",
+        notes: "",
+        lyrics:
+          "{C}지난 시간 내곁{G}에서 머물러\n" +
+          "{Am}행복했던 시간{F}들{G}이\n" +
+          "{C}고맙다고 다시{G}또 살게되도\n" +
+          "{Am} 당신을 만나겠{F}다{G}고\n" +
+          "{F} 아 그 말해야 할 텐{C}데 떠나는 그대라{G}도\n" +
+          "편하게 보{Am}내줘야 {G}할 텐{C}데\n" +
+          "{C} 눈을 감아 지워{G}질 수 있다면\n" +
+          "{Am} 잠이 들면 그만{F}인{G}데\n" +
+          "{C} 보고플 땐 어떡{G}해야하는지\n" +
+          "{Am}오는 밤이 두려{F}워{G}져\n" +
+          "{F} 아 그댈 보낼 오늘{C}이 수월할 수 있도{G}록\n" +
+          "미운 기억{Am}을 주지 {G}그랬{C}어\n" +
+          "{C} 하루{Em}만 오늘{Am}더 하루만 준비{F}할 수 있도록\n" +
+          "시{G}간을 내게 줘 안{C}돼 지금{Em}은\n" +
+          "이대{Am}로 떠나는 널 {F}그냥 볼 수는 없{G}어\n" +
+          "{F}차라{G}리 나 (차라리 나) {F}기다{G}리라 말을{C}해\n" +
+          "\n" +
+          "아무 것도 미안해 하지마 아무 것도 걱정하지 말고\n" +
+          "나는 괜찮아 그래도 사는 동안\n" +
+          "함께 나눈 추억이 있잖아\n" +
+          "다행이야 감사할게\n" +
+          "아 그댈 보낼 오늘이 수월할 수 있도록\n" +
+          "미운 기억을 주지 그랬어\n" +
+          "하루만 오늘 더 하루만 준비할 수 있도록\n" +
+          "시간을 내게 줘 안돼 지금은\n" +
+          "이대로 떠나는 널 그냥 볼수는 없어\n" +
+          "차라리 나 (차라리 나) 기다리라 말을 해\n" +
+          "영원토록 바라볼 수 있도록"
+      },
+      {
+        title: "사랑일뿐야",
+        info: "이민우 (1990)",
+        notes: "G",
+        lyrics:
+          "{C}나를 어떻게 생각 {Em} 하냐 {Am} 고\n" +
+          "너는 {Dm} 내게 묻지만\n" +
+          "대답하기는 힘 {G7} 들어\n" +
+          "{C} 너에게 이런 얘길 {Em} 한다 {Am} 면\n" +
+          "너는 {Dm} 어떤 표정 {G7} 지을 {C} 까\n" +
+          "{Em} 언젠 {Am} 가 너의 {C} 집 앞을 비 {C} 추던\n" +
+          "골 {Dm} 목길 외등 바라 보 {G7} 며\n" +
+          "{Em} 길었{Am}던 나의 {G7} 외로움의 {Am} 끝을\n" +
+          "비 {Dm} 로소 느꼈던 거 {G7} 야\n" +
+          "그대 {C} 를 만나기 위 {Em} 해\n" +
+          "많은 {Dm} 이별 {G7} 을 했는지 {C} 몰라 {G7}\n" +
+          "그대 {C} 는 나 {E} 의 온몸 {Am} 으로 부딪혀\n" +
+          "{Dm} 느끼는 {G7} 사랑일 뿐 {C} 야"
+      },
+      {
+        title: "누구라도 그러하듯이",
+        info: "배인숙",
+        notes: "",
+        lyrics:
+          "{DmE7AmDmE7Am}\n" +
+          "\n" +
+          "{E7}누구라도 그러하듯{Am}이 {Dm}길을 걸으면 {G7} 생각이 난{C}다\n" +
+          "{F} 마주보며 {E7} 속삭이던 {Am} 지난날의 {Dm} 얼굴들이\n" +
+          "{C}꽃잎처럼 펼{E7}쳐져 간다{Am}\n" +
+          "{E7} 소중했던 많은 날들을 {Am} {Dm} 빗물처럼{G7}흘려보내{C}고\n" +
+          "{F} 밀려오는 {E7} 그리움에{Am} 나는 이제 {Dm} 돌아다본다\n" +
+          "{C}가득찬 눈{E7}물 너머로{Am}\n" +
+          "{Dm}아{E7}아아{Am}아아아아{Dm} 아아{E7}아아 {Am} 아\n" +
+          "\n" +
+          "{E7}누구라도 그러하듯{Am}이 {Dm}거울을 보면 {G7} 생각이 난{C}다\n" +
+          "{F} 어린 시절 {E7} 오고가던 {Am} 골목길의 {Dm} 추억들이\n" +
+          "{C} 동그랗게 맴 {E7} 돌아간다 {Am}\n" +
+          "{E7} 가슴속에 하얀 꿈들은 {Am} {Dm} 어느 하루 {G7} 잃어버리{C}고\n" +
+          "{F} 솟아나는 {E7} 아쉬움에 {Am} 나는 이제 {Dm} 돌아다본다\n" +
+          "{C}가득찬 눈{E7}물 너머로{Am}\n" +
+          "{Dm}아{E7}아아{Am}아아아아{Dm} 아아{E7}아아 {Am} 아\n" +
+          "\n" +
+          "{E7}누구라도 그러하듯{Am}이 {Dm}눈을 감으면 {G7} 생각이 난{C}다\n" +
+          "{F} 헤어지던 {E7} 아픔보다 {Am} 처음 만난 {Dm} 순간들이\n" +
+          "{C} 잔잔하게 물 {E7} 결이 된다 {Am}\n" +
+          "{E7} 눈이 내린 그 겨울날 {Am} {Dm} 첫사랑을 {G7} 묻어버리{C}고\n" +
+          "{F} 젖어드는 {E7} 외로움에 {Am} 나는 이제 {Dm} 돌아다본다\n" +
+          "{C}가득찬 눈{E7}물 너머로{Am}\n" +
+          "{Dm}아{E7}아아{Am}아아아아{Dm} 아아{E7}아아 {Am} 아\n" +
+          "\n" +
+          "{E7}누구라도 그러하듯{Am}이 {Dm}창가에 앉아 {G7}하늘을 본{C}다\n" +
+          "{F} 떠다니는 {E7} 구름처럼 {Am} 날아가는 {Dm} 새들처럼\n" +
+          "{C} 내 마음도 부 {E7} 풀어가네 {Am}\n" +
+          "{E7} 어딘선가 나를 부르는 {Am} {Dm} 아름다운 {G7} 사랑의 노{C}래\n" +
+          "{F} 지평선을 {E7} 바라보며 {Am} 나는 이제 {Dm} 떠나련다\n" +
+          "{C} 저 푸른 {E7} 하늘 너머{Am}\n" +
+          "{Dm}아{E7}아아{Am}아아아아{Dm} 아아{E7}아아 {Am} 아"
+      },
+      {
+        title: "누구 없소",
+        info: "한영애 (1988)",
+        notes: "",
+        lyrics:
+          "{Em   Am   Em Am B7}\n" +
+          "\n" +
+          "1. 여보{Em}세요 {B7}거기 누구없{Em}소\n" +
+          " 어둠은 {Am}늘 그렇게 {Em}벌써 깔려있{B7}어\n" +
+          "창문을 두드리는 {Em}달빛에 {Am}음 대답하{Em}듯\n" +
+          "검어진 {Am}골목길에 {B7}그냥 한번 불러봤{Em}어\n" +
+          "{C}날 기억{D}하는 사람{G}들은 지금 모{Em}두\n" +
+          "{C}오늘 밤{D}도 평안이들 {G}주무시고 계시는{B7}지\n" +
+          "{Em}밤이 너무 {C}긴 것 같{G}은 생각{Em}에\n" +
+          "{C}이제는 자려 이제는 자려하{D}네\n" +
+          "잠을 자는 나를 깨워 {Em}줄 이 {Am}거기 누구없{Em}소\n" +
+          "누군가 {Am}깨었다면 {B7} 내게 대답해{Em}줘\n" +
+          "{Em D Em D Em D B7}\n" +
+          "2. 여보{Em}세요 {B7}거기 누구없{Em}소\n" +
+          "새벽은  {Am}또 이렇게     {Em} 나를 깨우치{B7}려\n" +
+          "유혹에 저녁빛에    {Em}물든 내 {Am}모습지워주{Em}니\n" +
+          "그것에 {Am}감사하듯 {B7}그냥 한번 불러봤{Em}어\n" +
+          "{C}오늘을 {D}기억하는 {G}사람들은 지{Em}금\n" +
+          "{C}벌써 하루{D}를 시작하려 {G}바삐들 움직이{B7}고\n" +
+          "{Em}아침이 정말  {C}올까하{G}는 생각{Em}에\n" +
+          "{C}아침을 보려 아침을  보려하{D}네\n" +
+          "나와 같이 누구 아침{Em}을 볼 {Am}사람 누구없{Em}소\n" +
+          "누군가 {Am}아침되면 {B7}나좀 일으켜{Em}주"
+      },
+      {
+        title: "집시여인",
+        info: "이치현 (1989)",
+        notes: "",
+        lyrics:
+          "{Am F E7 Am E7}\n" +
+          "그댄 {Am}외롭고 {E7}쓸쓸한 여{Am}인\n" +
+          "끝이 {F}없는 방랑을 하{Dm}는\n" +
+          "밤에{Am}는 별따라 낮에는 꽃따라\n" +
+          "{Am}먼길을 {E7}떠나가{Am}네\n" +
+          "때론 {Am}고독에 {E7}묻혀 있다{Am}네\n" +
+          "하염{F}없는 눈물 흘리{Dm}네\n" +
+          "밤에{Am}는 별보며 낮에는 꽃보며\n" +
+          "{Am}사랑을 {E7}생각하{Am}네\n" +
+          "{Dm}내 마음에도 사랑은 {Am}있어\n" +
+          "난 {G}밤마다 꿈을 꾸{E7}네\n" +
+          "{Dm}오늘밤에도 초원에 {Am}누워\n" +
+          "{G}별을 보며 생각하{E7}네\n" +
+          "{Am}집시 집시 집시 {E7}집시여{Am}인\n" +
+          "끝이 {F}없는 방랑을 하{Dm}는\n" +
+          "밤에{Am}는 별따라 낮에는 꽃따라\n" +
+          "외로운 {E7}집시여{Am}인"
+      },
+      {
+        title: "그리움",
+        info: "이동원 (1989)",
+        notes: "",
+        lyrics:
+          "그리{C}움을 사랑의 기쁨이라{G7}해도\n" +
+          "그대는 그대는 모르리{C}다 {C7}\n" +
+          "{F}긴세월 이별{C}에 익숙해{G7}지면\n" +
+          "그때{Em}는 알려{Dm}나 {G7}\n" +
+          "{C}서로 마음의 고향같은 {G7}사랑\n" +
+          "그대는 돌아서 떠났으{C}니 {C7}\n" +
+          "{F}기나긴 그리움{C}과\n" +
+          "너그러{G7}움도 나의 {C}것 {C7}\n" +
+          "\n" +
+          "* {F}사랑의 뒷모습{C}에 시작되{G7}던\n" +
+          "그리움{C}을 {C7} 그대{F}는 정녕 모르{C}리\n" +
+          "{G7}무심히 떠난 그대 그리워함{C}을 [1]{C7}\n" +
+          "\n" +
+          "*Repeat"
+      },
+      {
+        title: "봄날은 간다",
+        info: "백설희 (1954) · 한영애, 김정호, 장사익, 린, 이동원, 주현미",
+        notes: "원키Dm · slow rock · capo+4",
+        lyrics:
+          "{Am}연분홍 치마가{F}봄바람에{E7}휘날{Dm}리더{E7}라\n" +
+          "{Am}오늘도 옷고름 씹어가{E7}며\n" +
+          "{Am}산제비{F}넘나들던{E7}성황당 길{Am}에\n" +
+          "꽃이 피{E7}면 같이{Am}웃고 꽃이{Dm}지면 같이{E7}울던\n" +
+          "알{Am}뜰한 그 맹{F}세{E7}에 봄{F}날{E7}은 간{Am}다\n" +
+          "\n" +
+          "{Am} 새파란 풀잎이{F}물에 떠서{E7} 흘러{Dm}가더{E7}라\n" +
+          "{Am} 오늘도 꽃편지 내던지{E7}며\n" +
+          "{Am} 청노새 {F} 짤랑대는 {E7} 역마차 길{Am}에\n" +
+          "별이 뜨{E7}면 서로 웃{Am}고 별이{Dm}지면 서로 울{E7}던\n" +
+          "실{Am}없는 그 기{F}약{E7}에 봄{F}날{E7}은 간{Am}다\n" +
+          "\n" +
+          "{Am} 열아홉 시절은{F}황혼 속에{E7}슬퍼{Dm}지더{E7} 라\n" +
+          "{Am} 오늘도 앙가슴 두드리 {E7} 며\n" +
+          "{Am} 뜬구름 {F}흘러가는 {E7} 신작로 길{Am}에\n" +
+          "새가 날{E7}면 따라 웃{Am}고 새가{Dm}울면 따라 울{E7}던\n" +
+          "얄{Am}궂은 그 노{F}래{E7}에 봄{F}날{E7}은 간{Am}다"
+      },
+      {
+        title: "Under the boardwalk",
+        info: "Drifters",
+        notes: "원키G",
+        lyrics:
+          "{C}Oh, when the sun beats down and burns the tar up on the {G7}roof\n" +
+          "And your shoes get so hot you wish your tired feet were fire {C}proof\n" +
+          "Under the {F}boardwalk, down by the {C}sea, yeah\n" +
+          "On a blanket with my ba{G7}by is where I'll {C}be\n" +
+          "(Under the {Am}boardwalk) Out of the sun\n" +
+          "(Under the {G7}boardwalk) We'll be havin' some fun\n" +
+          "(Under the {Am}boardwalk) People walking above\n" +
+          "(Under the {G7}boardwalk) We'll be fallin' in love\n" +
+          "(Under the {Am}boardwalk) (boardwalk)\n" +
+          "{C}From the park you hear the happy sound of the carou{G7}sel hmm\n" +
+          "You can almost taste the hot dogs and french fries they {C}sell, (yes you can)\n" +
+          "Under the {F}boardwalk, down by the {C}sea, yeah\n" +
+          "On a blanket with my ba{G7}by is where I'll {C}be\n" +
+          "(Under the {Am}boardwalk) Out of the sun\n" +
+          "(Under the {G7}boardwalk) We'll be havin' some fun\n" +
+          "(Under the {Am}boardwalk) People walking above\n" +
+          "(Under the {G7}boardwalk) We'll be fallin' in love\n" +
+          "(Under the {Am}boardwalk) (boardwalk)\n" +
+          "간주\n" +
+          "Yeah, Under the {F}boardwalk, down by the {C}sea, yeah\n" +
+          "On a blanket with my ba{G7}by is where I'll {C}be\n" +
+          "(Under the {Am}boardwalk) Out of the sun\n" +
+          "(Under the {G7}boardwalk) We'll be havin' some fun\n" +
+          "(Under the {Am}boardwalk) People walking above\n" +
+          "(Under the {G7}boardwalk) We'll be fallin' in love\n" +
+          "(Under the {Am}boardwalk) (boardwalk)"
+      },
+      {
+        title: "Stand by your man",
+        info: "",
+        notes: "카포+4",
+        lyrics:
+          "Intro: {G} – {C} – {G} – {D}\n" +
+          "{G} Sometimes its hard to be a {D} woman,\n" +
+          "{Am} Giving all your {D7} love to just one {G} man.\n" +
+          "{C} You'll have bad times, {G} and he'll have good times,\n" +
+          "{A} doing things that {A7} you don't under{D}stand. {D7}\n" +
+          "{G} But if you love him you'll {D} forgive him,\n" +
+          "{Am} Even though he's {D7} hard to under{G}stand.\n" +
+          "{C} And if you love him, {G} oh be {C} proud of him,\n" +
+          "{G} cause after {D7} all he's just a\n" +
+          "{G} man {C} {G} {D}\n" +
+          "{G} Stand by your {B7} man,\n" +
+          "{C} give him two arms to cling to,\n" +
+          "{G} and something {E} warm to come to,\n" +
+          "{A} when nights are {D7} cold and lonely.\n" +
+          "{G} Stand by your {B7} man,\n" +
+          "{C} and tell the world you love him,\n" +
+          "{G} keep giving {D7} all the love you {B7} can. {E}\n" +
+          "{C}Stand {D} by your {G} man. {C} {G} {D}\n" +
+          "{G} Stand by your {B7} man,\n" +
+          "{C} and tell the world you love him,\n" +
+          "{G} keep giving {D7} all the love you {B7} can. {E}\n" +
+          "{C}Stand {D} by your {G} man. {C} {G}\n" +
+          ""
+      },
+      {
+        title: "Perhaps Love",
+        info: "John Denver",
+        notes: "",
+        lyrics:
+          "{G}  {Em C D G G}  {Em C D}\n" +
+          "(Domingo) Perhaps {G} love is like a {Em}resting place\n" +
+          "A {Am} shelter from the {D}storm\n" +
+          "It exists {G} to give you {Em}comfort\n" +
+          "It is {Am}there to keep you {D}warm\n" +
+          "And {Bm} in those times of {Em} trouble\n" +
+          "When {C}you are most {D}alone\n" +
+          "The {Am}memory of {D}love will bring you {G} home\n" +
+          "\n" +
+          "(John) Perhaps {G} love is like a {Em} window\n" +
+          "Per{Am}haps an open {D}door\n" +
+          "It  in{G}vites you to come {Em} closer\n" +
+          "It {Am} wants to show you {D}more\n" +
+          "And {Bm} even if you {Em} lose yourself\n" +
+          "And {C}don't know what to {D} do\n" +
+          "The {Am} memory of {D}love will see you {G} through\n" +
+          "(D) Oh, {Bm} love to some is {Em} like a cloud\n" +
+          "To {C}some as {D}strong as {G} steel\n" +
+          "(J) For {Bm} some a way of {Em} living\n" +
+          "For {C}some a {D}way to {G} feel\n" +
+          "\n" +
+          "(후렴)(D) And {Bm} some say love is {Em} holding on\n" +
+          "And {C}some say {D}letting {G} go\n" +
+          "And {Bm} some say love is {Em} everything\n" +
+          "And {Am}some say they don’t {D}know\n" +
+          "(J) Perhaps {G} love is like the {Em} ocean\n" +
+          "(J&D) Full of {Am}conflict, full of {D}pain\n" +
+          "Like a {G} fire when it's {Em} cold outside\n" +
+          "Or {Am}thunder when it {D}rains\n" +
+          "If I {Bm} should live for{Em}ever\n" +
+          "And {C}all my dreams come {D}true\n" +
+          "(J) My {Am}memories of {D}love will be of {G}you\n" +
+          "(간주) {Bm Em C D G Bm Em C D G}\n" +
+          "(후렴) {Em C D G}"
+      },
+      {
+        title: "Have you ever seen the rain",
+        info: "CCR",
+        notes: "",
+        lyrics:
+          "{EmCDDGG}\n" +
+          "{G}Someone told me long ago There's a calm before the storm,\n" +
+          "I know{D} it's been comin’ for {G}some time\n" +
+          "When it's over so they say  lt‘ll rain a sunny day.\n" +
+          "I know{D} shining down like {G}water\n" +
+          "{C}I want to {D}know, have you {G}ever seen the {Em}rain\n" +
+          "{C}I want to {D}know, have you {G}ever seen the {Em}rain\n" +
+          "{C}Comin’ down{D} a sunny {G}day   (Yeah!)\n" +
+          "\n" +
+          "Yesterday and days before sun is cold and rain is hard,\n" +
+          "I know{D} been that way for all my {G}time\n" +
+          "Till for ever on it goes through the circle fast and slow,\n" +
+          "I know{D} and it can’t stop {G}wonder\n" +
+          "\n" +
+          "{C}I want to {D}know, have you {G}ever seen the {Em}rain\n" +
+          "{C}I want to {D}know, have you {G}ever seen the {Em}rain\n" +
+          "{C}Comin’ down{D} a sunny {G}day   (Yeah!)"
+      }
+    ];
+
+    var currentIndex = 0;
+    var currentFontSize = 18;
+
+    function formatLyrics(raw) {
+      var escaped = raw
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;");
+      return escaped.replace(/\{([^}]+)\}/g, '<span class="chord">$1</span>');
+    }
+
+    function openSong(index) {
+      currentIndex = index;
+      var song = songs[currentIndex];
+
+      document.getElementById("main-page").style.display = "none";
+      document.getElementById("song-page").style.display = "flex";
+
+      document.getElementById("song-title").textContent = (currentIndex + 1) + ". " + song.title;
+
+      var metaHTML = "";
+      if (song.info) {
+        metaHTML += "<span>" + song.info + "</span>";
+      }
+      if (song.notes) {
+        metaHTML += '<span class="note-badge">' + song.notes + "</span>";
+      }
+      var metaEl = document.getElementById("song-meta");
+      metaEl.innerHTML = metaHTML;
+      metaEl.style.display = metaHTML ? "flex" : "none";
+
+      var viewport = document.getElementById("lyrics-viewport");
+      var content = document.getElementById("lyrics-content");
+      content.innerHTML = formatLyrics(song.lyrics);
+      viewport.scrollTop = 0;
+      viewport.scrollLeft = 0;
+
+      requestAnimationFrame(fitLyricsToScreen);
+    }
+
+    function fitLyricsToScreen() {
+      var viewport = document.getElementById("lyrics-viewport");
+      var content = document.getElementById("lyrics-content");
+      var availableHeight = viewport.clientHeight - 12;
+      if (availableHeight <= 0) return;
+
+      var low = 11;
+      var high = 30;
+      var best = low;
+
+      while (low <= high) {
+        var mid = Math.floor((low + high) / 2);
+        content.style.fontSize = mid + "px";
+
+        if (content.scrollHeight <= availableHeight) {
+          best = mid;
+          low = mid + 1;
+        } else {
+          high = mid - 1;
+        }
+      }
+
+      currentFontSize = best;
+      content.style.fontSize = currentFontSize + "px";
+      viewport.scrollTop = 0;
+    }
+
+    function changeZoom(delta) {
+      var content = document.getElementById("lyrics-content");
+      currentFontSize = Math.max(10, Math.min(44, currentFontSize + delta));
+      content.style.fontSize = currentFontSize + "px";
+    }
+
+    function goMain() {
+      document.getElementById("song-page").style.display = "none";
+      document.getElementById("main-page").style.display = "flex";
+    }
+
+    function prevSong() {
+      var prevIndex = (currentIndex - 1 + songs.length) % songs.length;
+      openSong(prevIndex);
+    }
+
+    function nextSong() {
+      var nextIndex = (currentIndex + 1) % songs.length;
+      openSong(nextIndex);
+    }
+
+    window.addEventListener("resize", function () {
+      if (document.getElementById("song-page").style.display === "flex") {
+        fitLyricsToScreen();
+      }
+    });
+
+    document.addEventListener("keydown", function (e) {
+      if (document.getElementById("song-page").style.display !== "flex") return;
+      if (e.key === "ArrowLeft") prevSong();
+      else if (e.key === "ArrowRight") nextSong();
+      else if (e.key === "Escape") goMain();
+    });
+  </script>
+</body>
+</html>
